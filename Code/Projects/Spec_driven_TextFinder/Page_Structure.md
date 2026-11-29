@@ -119,7 +119,7 @@ The entry for the reader's current thread stays enabled and points at that threa
 
 ### 2.5 Reaching the Set
 
-`Code/ExploreCode.html` carries one left-panel link, "Spec Driven", pointing at `Spec_Driven_Design_Introduction.html`. That page is the hub: it states both goals, names the six threads, and links to the first page of each. A sidenote above its first section points at the References thread as background reading. It belongs to the Process thread as page 0, so a reader who arrives and presses Next Page walks the process from the beginning.
+`Code/ExploreCode.html` carries one left-panel link, "Spec Driven", pointing at `Spec_Driven_Design_Introduction.html`. That page is the hub: it states both goals, names all seven threads, and links to the first page of each. It presents the References thread as background outside both goals, and a sidenote above its first section points at it as reading to do first. It belongs to the Process thread as page 0, so a reader who arrives and presses Next Page walks the process from the beginning.
 
 ### 2.6 The Page Shell
 
@@ -131,7 +131,7 @@ Three page-level styles recur and belong in the page's own `<style>` block: `pre
 
 Language-agnostic, goal 1a. How the specifications came to be, and what authority each holds. Pages are numbered from 0, as every page position in this document is, so the number heading each page below is the index it passes to `setCookie` per §2.3.
 
-**0. Introduction.** `Spec_Driven_Design_Introduction.html`. The hub. What spec-driven design means here: the specifications are the source the code derives from, not a description written after the fact. States both goals, names the six threads and what each covers, links to the first page of each, and points at the References thread for readers new to LLM tools. Carries no prompt records, so it reads as a map rather than an archive.
+**0. Introduction.** `Spec_Driven_Design_Introduction.html`. The hub. What spec-driven design means here: the specifications are the source the code derives from, not a description written after the fact. States both goals, names all seven threads and what each covers, links to the first page of each, and marks the References thread as background outside both goals, read first by readers new to LLM tools. Carries no prompt records, so it reads as a map rather than an archive.
 
 **1. The Constitution.** `Spec_Driven_Design_Process_Constitution.html`. The two rules of [Constitution.md](Constitution.md) and what each bounds: code derives only from `Spec*.md` and `*Structure.md`, and nothing outside the project tree is modified without an explicit request. Covers what the rules deliberately permit, general language knowledge among them, and why an ambiguous specification is a question rather than a gap to fill.
 
