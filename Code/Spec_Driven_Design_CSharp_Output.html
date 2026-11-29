@@ -147,6 +147,42 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>CSharp_TextFinder_Output</code> is the sink. It receives fully formatted strings
+            from the traversal, writes each one to stdout as a line, and absorbs any write failure so
+            no caller has to reason about it. One write method adds the line terminator and the other
+            writes text verbatim. Only the first sits on the interface, so the traversal cannot emit
+            unterminated text. The class is sealed, so no subclass can change the emission order.
+          </t-b>
+          <t-b>
+            C# is the language the parent's line-terminator rule was written for.
+            <code>Console.WriteLine</code> writes CRLF on Windows, so the framework's most obvious
+            way to write a line is the one the specification forbids. The rule moved up to the parent
+            specification on that prediction before any C# code existed, and it held. The sink
+            bypasses <code>Console.Out</code> and wraps the standard output stream in its own writer,
+            which writes LF and no byte-order mark, so nothing configured elsewhere reaches the
+            output.
+          </t-b>
+          <t-b>
+            The process holds one sink. Creating a second one throws, because two buffers over one
+            stream would reorder output silently and only under load.
+          </t-b>
+          <t-b>
+            A failed write, such as a closed pipe or a full disk, flushes what it can, writes one
+            notice to stderr, and discards everything after. The failure never reaches a caller and
+            never changes the exit code, which reports whether TextFinder could do what it was asked,
+            not whether anyone received the output. The sink catches only the exception types stream
+            writes document, so a defect in the library does not hide behind an output notice.
+          </t-b>
+          <t-b>
+            Output stays buffered until the sink is disposed. C# has no destructor to flush at scope
+            exit and a finalizer might never run, so the guarantee moves to the caller, which holds
+            the sink in a <code>using</code> statement. One ordering rule keeps the buffering from
+            reordering output: stdout gets flushed before anything writes to stderr.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_CSharp_TextFinder_Output.md</summary>
 <div class="mdview">
 <h2>Spec_CSharp_TextFinder_Output — Output Library Specification</h2>

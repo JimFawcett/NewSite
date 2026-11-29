@@ -147,6 +147,41 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>python_textfinder_output</code> is the sink. It receives fully formed strings from the
+            traversal, writes each one as a line to stdout, and absorbs any write failure so that neither
+            the traversal nor the binary has to deal with it. It formats nothing itself.
+          </t-b>
+          <t-b>
+            The sink offers two write methods. The one on the shared interface adds a line terminator,
+            and a second, used only by the binary for help and the option listing, writes text as given.
+            Keeping the second off the interface stops the traversal from emitting unterminated text.
+            Python has no way to forbid subclassing, so the rule against deriving from the sink lives in
+            the specification rather than in the language.
+          </t-b>
+          <t-b>
+            The project requires LF line endings on every platform, and Python's standard output works
+            against that: on Windows it translates every newline to CRLF, and <code>print</code> writes
+            through it. The sink wraps the underlying byte stream with its own writer, fixed to UTF-8 and
+            LF, and the whole implementation stays away from <code>print</code> and
+            <code>sys.stdout</code>. As a result, environment settings cannot change what the program
+            writes.
+          </t-b>
+          <t-b>
+            Only one sink may exist, since two buffers over the same stream would reorder output under
+            load. When a write fails, the sink flushes what it holds, writes one notice to stderr, and
+            discards everything after that. A review showed by running the program that the notice itself
+            could fail and let an exception escape, and a guard now closes that gap.
+          </t-b>
+          <t-b>
+            Output is buffered, and the binary's <code>with</code> statement guarantees the final flush,
+            because Python offers no destructor that runs reliably. On release the sink detaches its
+            writer rather than closing it, so the stream the interpreter still owns stays open. The page
+            closes with the full source.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Python_TextFinder_Output.md</summary>
 <div class="mdview">
 <h2>Spec_Python_TextFinder_Output — Output Library Specification</h2>

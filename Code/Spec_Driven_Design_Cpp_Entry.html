@@ -148,6 +148,40 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>Cpp_TextFinder_Entry</code> builds the executable. It wires the three libraries
+            together and does no matching and no file reading of its own. It writes help, the option
+            listing, and startup diagnostics, but Cmdline composes that text; the binary decides
+            only when to write it and to which stream. It owns the skip list, the lifetime of the
+            three objects, and the exit code.
+          </t-b>
+          <t-b>
+            The specification fixes a startup sequence, and the order matters. The binary constructs
+            the output sink before anything reaches stdout, so every line carries the same LF
+            terminator - an ordering that was once wrong and that a review caught. When the search
+            pattern will not compile, the binary writes the option listing before the diagnostic,
+            so the user sees the expression that failed. The binary asks for the run summary only after traversal
+            finishes, so early exits never write one.
+          </t-b>
+          <t-b>
+            The skip list starts with the project defaults, and a build-time function extends it.
+            That function lives only in the binary's source, so no library or test can call it.
+          </t-b>
+          <t-b>
+            Three exit codes cover success, a usage error, and failure to set up output. A malformed
+            regular expression counts as a usage error by decision, because the user typed it.
+            Every exit returns from <code>main</code> rather than calling <code>std::exit</code>,
+            because the sink flushes only when destroyed, and nothing writes to stderr until stdout
+            has been flushed.
+          </t-b>
+          <t-b>
+            The C++ binary does not decode non-ASCII command-line arguments on Windows, a stated
+            limit of this implementation. The page closes with the source, the build file, and the
+            two conversations that produced the specification.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Cpp_TextFinder_Entry.md</summary>
 <div class="mdview">
 <h2>Spec_Cpp_TextFinder_Entry — Binary Entry Point Specification</h2>

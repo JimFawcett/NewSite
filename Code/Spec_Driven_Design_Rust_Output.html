@@ -146,6 +146,41 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>rust_textfinder_output</code> is the sink. It receives fully formatted strings,
+            writes each one to stdout as a line, and adds nothing but the line terminator. It takes
+            no configuration, because traversal formats every line before handing it over. Of its
+            two write methods, traversal reaches only the one that terminates the line, so it cannot
+            emit partial text.
+          </t-b>
+          <t-b>
+            The parent specification requires that the runtime not translate line endings. Rust's
+            standard output already writes the bytes it receives, so this crate meets the
+            requirement by doing nothing, where the C++ sink needs platform-specific setup and a
+            failure path to do the same.
+          </t-b>
+          <t-b>
+            The sink allows only one instance per process. Two independent buffers over one stdout
+            would let lines reach the stream out of order, silently and only under load, so the
+            constructor succeeds once and refuses after that. The type deliberately offers no default
+            constructor, since that would give callers a way to make the second buffer.
+          </t-b>
+          <t-b>
+            The sink absorbs write failures rather than reporting them. On the first failure it
+            flushes what it can, writes one notice to stderr, and discards everything after. No
+            caller sees the failure, traversal continues, and the exit code does not change. The
+            <code>Output</code> trait returns nothing, so absorbing the failure is the contract, not
+            an oversight.
+          </t-b>
+          <t-b>
+            The sink buffers output and flushes once, when the binary drops it on the way out. One
+            rule keeps that buffering from reordering output: stdout is flushed before anything goes
+            to stderr. The page closes with the source and unit suite, and carries no prompt records
+            of its own.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Rust_TextFinder_Output.md</summary>
 <div class="mdview">
 <h2>Spec_Rust_TextFinder_Output — Output Library Specification</h2>

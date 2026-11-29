@@ -150,6 +150,43 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>Cpp_TextFinder_Dirnav</code> does the real work of the program. It walks the
+            directory tree, selects files, reads them, matches each line against the expression, and
+            formats the results. It is the only component that touches file contents, yet it writes
+            to no stream; every line it produces goes to an <code>Output</code> object the binary
+            supplies.
+          </t-b>
+          <t-b>
+            Dirnav is a class template constrained on the <code>Output</code> base class it
+            declares, so the compiler checks the binding and calls go direct. One instance serves
+            every root path, so the expression compiles once per run. The search function returns
+            nothing: Dirnav announces each failure itself, which removed a return value that once
+            reported two different conditions the same way.
+          </t-b>
+          <t-b>
+            The specification rejects several standard-library calls by name, because the call that
+            looks right gives the wrong answer here. The library's own extension rule disagrees with
+            the standard one for dot-files, and a recursive iterator would have to be overruled
+            after the fact by the recursion switch and the skip list. Path-to-string conversion
+            behaves differently on POSIX and Windows when a name is not valid text, so Dirnav
+            renders names with its own function that behaves the same on both and never throws.
+          </t-b>
+          <t-b>
+            Dirnav emits each output line as it finds it and accumulates nothing per file. When the
+            command line asks only for matching paths with the default expression, it never opens
+            the file at all. The run counts take two increments, each placed at the one point that
+            decides the count, so placement alone handles every exclusion.
+          </t-b>
+          <t-b>
+            The build taught one language lesson: helpers placed in an anonymous namespace compile
+            but do not link when a class template calls them from another translation unit. Making
+            them non-exported <code>inline</code> functions at module scope fixes it, and the source
+            records why. The page closes with the source and the prompt records.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Cpp_TextFinder_Dirnav.md</summary>
 <div class="mdview">
 <h2>Spec_Cpp_TextFinder_Dirnav — Directory Navigation Library Specification</h2>

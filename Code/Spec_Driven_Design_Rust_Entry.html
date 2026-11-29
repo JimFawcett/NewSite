@@ -144,6 +144,44 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            The binary, <code>rust_textfinder_entry</code>, wires the three libraries together and
+            drives the search. It does no matching and no file I/O of its own, and it composes none
+            of the text it writes. It owns three things: the skip list, the lifetime of the values
+            the libraries borrow, and the exit code. The code is barely longer than its
+            specification, because everything harder than wiring lives in a library.
+          </t-b>
+          <t-b>
+            The binary runs a fixed startup sequence, and the order is part of the specification.
+            It reads arguments in a form that cannot crash on text that is not valid Unicode. It
+            creates the output sink before writing anything to stdout, so help and option listings
+            share one buffer with the search output and arrive in order. It asks the traversal
+            library for the run summary only after the last root path finishes, so a run that exits
+            early never writes one.
+          </t-b>
+          <t-b>
+            The type system shapes the code in two places. A thread-local <code>RefCell</code> holds
+            the skip list, which keeps the extension point at its one-argument signature with no
+            <code>unsafe</code> code and no lock. Building the traversal object and running it share
+            one <code>match</code>, because the sink cannot be written directly while traversal
+            borrows it.
+          </t-b>
+          <t-b>
+            Three exit codes cover every outcome: success, a usage failure the user can correct, and
+            a failure that precedes or lies outside the command line. Every exit returns from
+            <code>main</code> rather than calling <code>process::exit</code>, so the sink drops and
+            flushes its buffer, and nothing reaches stderr before stdout is flushed. Nothing in the
+            sequence panics.
+          </t-b>
+          <t-b>
+            The page states its limits, including one that cuts both ways against C++: Rust accepts
+            non-ASCII arguments that C++ cannot carry, and refuses POSIX paths that C++ passes
+            through as bytes. It closes with the source and manifest, and carries no prompt records
+            of its own.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Rust_TextFinder_Entry.md</summary>
 <div class="mdview">
 <h2>Spec_Rust_TextFinder_Entry — Binary Entry Point Specification</h2>

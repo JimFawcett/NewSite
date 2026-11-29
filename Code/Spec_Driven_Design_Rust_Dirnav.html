@@ -152,6 +152,43 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>rust_textfinder_dirnav</code> does the search itself. It walks the directory tree,
+            selects files by extension, reads and admits them, matches each line against the
+            expression, and formats each matching file into a block. It is the only component that
+            touches file contents, and it writes to no stream; every line goes to the sink through
+            the <code>Output</code> trait it declares, bound at compile time.
+          </t-b>
+          <t-b>
+            The borrow checker carries the access rules. The library borrows the skip list and the
+            parsed commands read-only and borrows the sink exclusively, and the binary must keep all
+            three alive for the whole search. Nothing in traversal panics: the library handles every
+            failure it meets and announces it through the sink rather than returning it.
+          </t-b>
+          <t-b>
+            Much of the page explains why the obvious standard-library call is the wrong one. The
+            library checks link status without following the link, so a symbolic link gets the
+            announcement the specification requires. It takes the extension as the text after the
+            last dot, so a dot-file has one. It writes its own recursion rather than using a
+            directory-walking crate, because the library must own the decision to descend. It splits
+            lines with its own iterator, because the standard one misses one of the three line
+            terminators. That iterator also lets a search stop reading at the first match.
+          </t-b>
+          <t-b>
+            In other places the language decides what C++ writes out by hand. The standard UTF-8
+            check supplies every rejection the specification lists, and lossy conversion renders a
+            file name that is not valid text. Paths use forward slashes on every platform, including
+            the root path the user typed, so the same tree produces the same output everywhere.
+          </t-b>
+          <t-b>
+            The library also counts the files and directories it accesses and writes a one-line run
+            summary when the binary asks for it. Where it counts files is a deliberate choice that
+            keeps its totals equal to the other implementations'. The page closes with the source
+            and unit suite, and carries no prompt records of its own.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Rust_TextFinder_Dirnav.md</summary>
 <div class="mdview">
 <h2>Spec_Rust_TextFinder_Dirnav — Directory Navigation Library Specification</h2>

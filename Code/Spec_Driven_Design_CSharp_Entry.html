@@ -145,6 +145,45 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>CSharp_TextFinder_Entry</code> is the binary. It parses the command line through
+            the Cmdline library, wires the three libraries together, and drives the search, but it
+            performs no matching and no file I/O of its own. It owns three things: the skip list, the
+            sink's disposal, and the exit code. The code is about as long as its specification,
+            because everything harder than wiring lives in a library.
+          </t-b>
+          <t-b>
+            The specification fixes the order of the startup sequence, and the order carries meaning.
+            The binary builds the sink before anything writes to stdout, so help text, the option
+            listing, and search output share one buffer and arrive in order. Every early exit - help,
+            a bare command line, a parse failure, a bad pattern - leaves before traversal, so none of
+            them prints the run summary. For a bad regular expression the binary flushes the option
+            listing first, so the user sees the pattern that failed ahead of the diagnostic that
+            explains it.
+          </t-b>
+          <t-b>
+            The runtime removes work the siblings must do. It hands <code>Main</code> an argument
+            array already decoded and without the program name, so the binary has no decoding step,
+            no encoding limit, and no decoding failure to report. The skip list is a plain list in a
+            static field, private to the binary, and a build extends it only by adding calls to the
+            source.
+          </t-b>
+          <t-b>
+            Three exit codes separate completed work, usage failures including a malformed pattern,
+            and failure to create the output sink. Error messages adopt the wording the parent
+            specification supplies, so stderr stays comparable across implementations.
+          </t-b>
+          <t-b>
+            Every exit is a return from <code>Main</code>, never a call to
+            <code>Environment.Exit</code>. C# has no destructor to flush the output buffer at scope
+            exit, and a finalizer may never run, so the sink lives in a <code>using</code> statement
+            and only a return disposes it. Sink construction sits in its own <code>try</code> ahead
+            of that statement, because a <code>using</code> declaration would put the one operation
+            that can fail beyond the reach of a handler.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_CSharp_TextFinder_Entry.md</summary>
 <div class="mdview">
 <h2>Spec_CSharp_TextFinder_Entry — Binary Entry Point Specification</h2>

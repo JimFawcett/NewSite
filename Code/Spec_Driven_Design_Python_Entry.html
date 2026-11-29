@@ -147,6 +147,43 @@
 
       <indent-blocks>
         <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            <code>python_textfinder_entry</code> is the binary. It parses the arguments, wires the three
+            libraries together, drives the traversal, and owns the skip list and the exit codes. It
+            performs no matching and no file I/O, and it composes none of the text it writes - the
+            command-line library supplies help, the option listing, and diagnostics, and the binary
+            decides only when to write them and where.
+          </t-b>
+          <t-b>
+            A fixed startup sequence runs from parsing through output setup, help, the option listing,
+            traversal, and the run summary. Every exit is a return from <code>main</code>, so the output
+            sink always gets released and flushes its buffer. The process exit happens in a separate
+            three-line file after <code>main</code> returns, which leaves <code>main</code> callable from
+            a test with an argument list of its own.
+          </t-b>
+          <t-b>
+            The binary builds the output sink inside a <code>try</code> and then holds it in a
+            <code>with</code> statement. Keeping the two apart lets the binary handle a failure to create
+            the sink on its own, without also catching failures from the rest of the run. The C++ and C#
+            implementations reach the same split with their own constructs.
+          </t-b>
+          <t-b>
+            A malformed search expression gets special handling. The binary writes the option listing
+            so the user sees the expression that failed, flushes it, then writes a usage diagnostic of
+            its own to stderr. It does not pass along the interpreter's error text, since that text
+            would change with the interpreter version.
+          </t-b>
+          <t-b>
+            Python gives the skip list a weaker guarantee in one place and a stronger one in another.
+            A leading underscore is the only protection on the module-level list, where C# and C++ can
+            block access outright. The list goes to the traversal as a <code>tuple</code>, which no
+            caller can modify. The specification states both facts. The page also covers the exit codes,
+            stderr writes that stay safe when stderr itself is broken, how the program launches without
+            a build step, and the full source.
+          </t-b>
+        </details>
+        <details>
           <summary class="labelStyle darkItem">Spec_Python_TextFinder_Entry.md</summary>
 <div class="mdview">
 <h2>Spec_Python_TextFinder_Entry — Binary Entry Point Specification</h2>
