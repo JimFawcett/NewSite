@@ -132,59 +132,44 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Everything stdout carries is one of three things.
-          <ul>
-            <li>A block, one per matching file - a path line, then a detail line per matching line.</li>
-            <li>An announcement, for a file or directory that produced no block. Four of them, in two kinds, and the kind decides whether <code>/h</code> can hide it.</li>
-            <li>One run summary line counting the files and directories the run reached.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Three exit codes are fixed rather than left to the implementation, so two
-          implementations can be compared by exit code as well as by output.
-          <ul>
-            <li>Neither an error announcement nor an empty result changes the code - finding nothing is a successful search.</li>
-            <li>Section 6 sketches the four-component pipeline the remaining Behavior pages are organized by.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            TextFinder takes a root path and a regular expression, walks the directory tree below
-            the root, tests each line of each selected file against the expression, and writes every
-            matching file to stdout. A set of command-line switches controls the search, and each
-            switch has a default, so any partial command line still yields a complete set of options.
-            The project specification describes this behavior for all languages, and the C++, Rust,
-            C#, and Python implementations each refine it without changing it.
+            The project specification fixes this behavior for every language, and the C++, Rust, C#,
+            and Python implementations each refine it without redefining it. A search writes its
+            results to stdout in three forms: blocks, announcements, and one closing run summary. A
+            command line with no switches at all names no work, so TextFinder writes the resolved
+            option listing, exits 0, and searches nothing.
           </t-b>
           <t-b>
-            TextFinder reports a match as a block: one line naming the file, followed by optional
-            detail lines for the matching lines. A file's path appears once and only once, and
-            TextFinder writes each line the moment it finds it, so output follows traversal order and
-            a long search starts producing results right away.
+            A block reports one matching file: a path line, then a detail line for each matching line
+            when <code>/n</code> or <code>/L</code> asks for one. Within a single root, TextFinder
+            writes no path twice. It writes each line the moment it finds it, so blocks follow
+            depth-first traversal order and a long search starts producing output at once.
           </t-b>
           <t-b>
-            For files and directories that produce no block, TextFinder writes short announcements.
-            These come in two kinds. One kind reports a file that TextFinder searched or skipped and
-            found nothing in, and the user can hide those. The other kind reports work TextFinder
-            could not do, such as a file it could not open or one too large to read, and those always
-            appear. A file name TextFinder cannot render as text costs that one file, never the rest
-            of the search.
+            Four announcements cover the files and directories that produced no block, and they
+            come in two kinds. File announcements, <code>searched</code> and <code>skipped</code>,
+            report a file TextFinder examined that yielded no match; <code>/h</code> hides them, and
+            does so by default. Error announcements, <code>too large</code> and
+            <code>cannot open</code>, report work TextFinder could not do and always appear. A file
+            name TextFinder cannot render as text costs that one file, never the rest of the search.
           </t-b>
           <t-b>
-            Every run that walks a tree ends with one fixed summary line that counts the files and
-            directories it reached. The exit codes are also fixed: one for success, one for an
-            invalid command line, and one for a program that could not start. Finding nothing and
-            failing to open a path both count as success. Fixing these forms lets a tester compare two
-            implementations line for line and by exit code.
+            Every run that traverses ends with one fixed line counting the files and directories it
+            reached, and no switch suppresses it. TextFinder returns one of three fixed exit codes: 0
+            for success, 1 for an invalid command line, and 2 for a program that could not start.
+            Neither an error announcement nor an empty result changes the code - finding nothing is a
+            successful search. Fixing these forms lets a tester compare two implementations line for
+            line and by exit code, and a captured C++ demonstration run shows each form against the
+            project's own tree.
           </t-b>
           <t-b>
-            The page closes with the pipeline every implementation uses so far, which also organizes
-            the rest of this thread:
+            The page closes with the four-component pipeline every implementation so far uses, which
+            also organizes the remaining Behavior pages:
             <ul class="tight">
               <li><code>Cmdline</code> turns the arguments into a complete option set.</li>
               <li><code>Dirnav</code> walks the tree, reads and matches files, and formats the results.</li>
@@ -699,7 +684,7 @@ demonstration complete
         </tr>
         <tr>
           <td class="lightItem">1</td>
-          <td class="lightItem">The command line was invalid. TextFinder wrote the usage diagnostic &sect;5.2 fixes for the violation, to stderr, and traversed nothing. An invalid <code>/r</code> writes the &sect;5.3 listing to stdout ahead of that diagnostic; every other violation leaves stdout empty</td>
+          <td class="lightItem">The command line was invalid. TextFinder wrote the usage diagnostic &sect;5.2 calls for, to stderr, and traversed nothing. An invalid <code>/r</code> writes the &sect;5.3 listing to stdout ahead of that diagnostic; every other violation leaves stdout empty</td>
         </tr>
         <tr>
           <td class="lightItem">2</td>
@@ -708,8 +693,9 @@ demonstration complete
       </table>
       <t-b>
         Code 2 separates a failure of the program from a failure of the command line, so a test can
-        tell the two apart. &sect;5.2 fixes the text a code-1 failure writes and leaves the text of
-        a code-2 failure to the implementation, which is why <code>cannot initialize output</code>
+        tell the two apart. &sect;5.2 binds the shape of a code-1 failure and requires it carry a
+        usage line, where a code-2 failure carries none. The wording of both belongs to the
+        implementation, which is why <code>cannot initialize output</code>
         appears in the C++ Entry specification rather than in the project specification.
       </t-b>
       <t-b>

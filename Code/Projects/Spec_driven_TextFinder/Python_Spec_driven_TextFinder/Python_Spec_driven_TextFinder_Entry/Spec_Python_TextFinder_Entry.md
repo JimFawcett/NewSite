@@ -6,7 +6,7 @@ Specification for the `python_textfinder_entry` binary of the Python TextFinder 
 
 `python_textfinder_entry` is the command-line entry point of the Python TextFinder. It parses the program's arguments, wires the three libraries together, and drives directory traversal. Matching and file I/O belong to `python_textfinder_dirnav` and `python_textfinder_output`; the binary performs neither.
 
-The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes none of it. Each is a string `python_textfinder_cmdline` hands it, and the binary decides only when to write it and to which stream. Block lines and announcements it neither composes nor writes.
+The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes almost none of it. The help text, the option listing, and the usage line are strings `python_textfinder_cmdline` hands it, and the binary decides only when to write them and to which stream. The exceptions are its own two diagnostics: `cannot initialize output`, and the malformed-expression diagnostic, which it assembles around `usage_line()`. Block lines and announcements it neither composes nor writes.
 
 ## 2. Scope
 

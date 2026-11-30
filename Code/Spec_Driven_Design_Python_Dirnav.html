@@ -127,62 +127,45 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Ten standard-library facilities are rejected by name in this component's specification, and
-          all but one of them would change which files are searched or which lines match.
-          <ul>
-            <li><code>os.walk</code> groups directories ahead of files, which is exactly what &sect;3.2 forbids, and owns the descent <code>/s</code> and the skip list must decide.</li>
-            <li><code>os.path.splitext</code> and <code>Path.suffix</code> both report no extension for <code>.gitignore</code>, where &sect;5 fixes it as <code>gitignore</code>.</li>
-            <li><code>str.splitlines()</code> splits on eight terminators &sect;3.3 does not recognize.</li>
-            <li><code>DirEntry.is_dir()</code> and <code>is_file()</code> default to following a link, so the default is the behavior &sect;3.2 forbids.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          One rule resolves the opposite way here from every sibling, and the specification wins over
-          what the language makes easy.
-          <ul>
-            <li>CPython decodes a filename with <code>surrogateescape</code>, so a name that is not valid UTF-8 arrives as text that <em>can</em> be opened - where the C# runtime substitutes U+FFFD and loses that ability.</li>
-            <li>&sect;3.4 requires the file not be searched, so this library runs an explicit surrogate test C# needs none of, and gives up a file it could have read.</li>
-            <li>The price is paid for the match set &sect;6 guarantees: a tree holding such a name would otherwise yield one result set here and another in C#.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>python_textfinder_dirnav</code> is the only component that touches file contents. It
-            walks the directory tree, reads each selected file, tests each line against the search
-            expression, and emits the block of output for each matching file. It writes to no stream
-            itself - every line goes through an <code>Output</code> interface that the sink implements.
+            The library writes to no stream itself. Every line goes through the <code>Output</code>
+            protocol, which the sink implements. Because the bound is structural, any object carrying
+            the one method satisfies it, so a test recorder needs no import from this library;
+            <code>abc.ABC</code> is rejected for that reason.
           </t-b>
           <t-b>
-            That interface is a <code>typing.Protocol</code>, so any object with the right method
-            satisfies it, and a test recorder needs no import from this library. The page says plainly
-            that this seam buys less in Python than in the other languages: a Python type annotation
-            bounds nothing at run time and changes no dispatch.
+            The specification rejects more than twenty standard-library facilities by name, and most of
+            them would change which files are searched, which lines match, or which path a line reports.
+            <ul class="tight">
+              <li><code>os.walk</code> groups directories ahead of files, which the project specification
+                forbids, and owns the descent that <code>/s</code> and the skip list must decide.</li>
+              <li><code>os.path.splitext</code> and <code>Path.suffix</code> both report no extension for
+                <code>.gitignore</code>, where the project fixes it as <code>gitignore</code>.</li>
+              <li><code>str.splitlines()</code> splits on eight terminators the project does not
+                recognize.</li>
+              <li><code>DirEntry.is_dir()</code> and <code>is_file()</code> follow a link by default,
+                which the project forbids, so every call writes the argument out.</li>
+            </ul>
           </t-b>
           <t-b>
-            Much of the page explains why familiar standard-library tools are not used. The usual
-            directory walker groups directories ahead of files, the usual extension helpers disagree with
-            the project about names like <code>.gitignore</code>, the usual line splitter recognizes
-            terminators the project does not, and several file-kind tests follow symbolic links by
-            default. Each would change which files get searched or which lines match, so the library
-            writes its traversal, selection, decoding, and line splitting by hand to match the
-            specification exactly.
-          </t-b>
-          <t-b>
-            In one case Python's convenience works against the specification. Python can open a file
-            whose name is not valid text, where C# cannot, but the project requires such a file be
-            announced rather than searched. The library adds an explicit test and gives up a file it
-            could have read, so that every implementation reports the same results for the same tree.
+            One rule resolves the opposite way here from C#, and the specification wins over what the
+            language makes easy. CPython decodes a filename with <code>surrogateescape</code>, so a name
+            that is not valid UTF-8 arrives as text that <em>can</em> be opened, where the C# runtime
+            substitutes U+FFFD and loses that ability. The project requires such a file be announced
+            rather than searched, so the library runs an explicit surrogate test and gives up a file it
+            could have read. That is the price of the match set the project guarantees: a tree holding
+            such a name would otherwise yield one result set here and another in C#.
           </t-b>
           <t-b>
             The library also keeps the two counts behind the end-of-run summary line. One case the
             project specification leaves open - a directory whose name cannot render - first came up in
-            this implementation. The library settles it as not counted and records it as awaiting
-            confirmation. The page closes with the full source.
+            this implementation. The Dirnav specification settles it as not counted, and the reading
+            still awaits the user's confirmation. The page closes with the full source.
           </t-b>
         </details>
         <details>

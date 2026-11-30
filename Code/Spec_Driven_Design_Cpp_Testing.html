@@ -94,7 +94,7 @@
         href="https://github.com/JimFawcett/NewSite/tree/main/Code/Projects/Spec_driven_TextFinder/Cpp_Spec_driven_TextFinder">Spec-Driven</a>
       <div id="pagetitle" class="header">
         <h2 id="title">Spec-Driven C++: Testing</h2>
-        <h4 class="indent" id="subtitle">four suites, 151 assertions, no test framework</h4>
+        <h4 class="indent" id="subtitle">four suites, 153 assertions, no test framework</h4>
       </div>
       <div class="header" style="position:relative; padding:0.0em 0em 0.25em 0em; margin-top:0.05em; border:2px solid var(--dark);">
         <a class="repoLinks" href="Spec_Driven_Design_Introduction.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Process</a>
@@ -128,59 +128,44 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Several test decisions follow directly from what the specification declines to promise.
-          <ul>
-            <li>Suites sort emitted lines before comparing, since the specification leaves a directory's entry order to the filesystem.</li>
-            <li>The integration suite reads captured output back in binary, which is the only way to assert the LF rule at all.</li>
-            <li>The Dirnav suite supplies its own <code>Recorder</code>, which demonstrates that the class template binds to any <code>Output</code>.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Section 6 is the one to read for what testing is for here.
-          <ul>
-            <li>The unit suites passed first time; eight integration assertions failed on text that looked identical.</li>
-            <li>Assertion counts have moved four times, and each move was a specification change rather than a test change.</li>
-            <li>One rule the suites do not check is named as a gap rather than glossed - no fixture builds a file name that will not render.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            The C++ implementation carries one unit suite per library and one integration suite that
-            runs the built executable. The binary needs the integration suite because its behavior -
-            the startup order, the exit codes, and which stream gets which text - only shows up when
-            it runs. The project specification now requires that same division of every
-            implementation.
+            The project specification now requires the same division of every implementation: unit
+            suites one per library component, one integration suite driving the built executable,
+            one demonstration, and a runner per kind.
           </t-b>
           <t-b>
-            The suites use no test framework, since the project allows only the standard library.
-            Each test module carries its own small checker. Factoring the checker into a shared
-            module was proposed and rejected, so each component can still be read and built alone.
+            Several test decisions follow from what the specification does and does not promise.
+            <ul class="tight">
+              <li>The Dirnav and integration suites sort emitted lines before comparing, because the
+                specification leaves a directory's entry order to the filesystem.</li>
+              <li>The integration suite reads captured output back in binary, the only way to assert
+                the LF rule at all.</li>
+              <li>The Dirnav suite supplies its own <code>Recorder</code>, which demonstrates that the
+                class template binds to any <code>Output</code>.</li>
+            </ul>
           </t-b>
           <t-b>
-            Several test choices follow from what the specification declines to promise. The suites
-            sort output lines before comparing them, because directory order belongs to the
-            filesystem. The integration suite reads captured output in binary, the only way to check
-            the LF rule. The Dirnav suite substitutes its own recording sink, which also shows that
-            Dirnav binds to any <code>Output</code>. The suite names state the specification as
-            claims, so a passing run reads as coverage.
+            Batch-file runners build the project before the first suite, set up the MSVC environment
+            when the shell lacks it, report a suite that was never built as a failure, and return the
+            number of failed suites. Each suite names every assertion as a claim from the
+            specification, so a passing run reads as coverage rather than only as a number.
           </t-b>
           <t-b>
-            Batch-file runners build the project, set up the MSVC environment when the shell lacks
-            it, run each suite, report a suite that was never built as a failure, and return the
-            number of failed suites.
+            On the first run the unit suites passed and eight integration assertions failed on text
+            that looked identical: help text and usage diagnostics arrived CRLF-translated on
+            Windows. The tests normalized those two comparisons, and a later startup reordering
+            closed the help-text half. Each later move in the assertion counts followed a
+            specification change rather than a test change.
           </t-b>
           <t-b>
-            The first run found a real gap: the unit suites passed, but integration checks failed on
-            text that looked identical, because help text and diagnostics reached the console with
-            Windows line endings. The tests normalized those comparisons, and a later startup
-            reordering closed the help-text half. Assertion counts have since moved only when the
-            specification changed. The page names one rule the suites do not check - file names
-            that cannot render as text - as an open gap. It closes with the prompt record.
+            The page names one rule the suites do not check - a file name that will not render as
+            text - as an open gap, since no fixture builds such a name. It closes with the prompt
+            record.
           </t-b>
         </details>
         <details>
@@ -232,7 +217,7 @@
         That division is now a requirement rather than a habit. Spec_TextFinder.md &sect;6.2 asks
         every implementation for unit suites one per library component, one integration suite
         driving the built executable, one demonstration, and a runner per kind that announces each
-        suite and exits with the number that failed. These four suites and the two runners predate
+        suite and exits with the number that failed. These four suites and the three runners predate
         the requirement and satisfy it; the
         <a target="_blank" href="Spec_Driven_Design_Behavior_Contracts.html">Contracts page</a>
         covers what &sect;6.2 asks of every implementation.
@@ -250,7 +235,7 @@
         </tr>
         <tr>
           <td class="lightItem">Cmdline</td>
-          <td class="lightItem">50</td>
+          <td class="lightItem">52</td>
           <td class="lightItem">Every default, both introducers, boolean case folding, last-occurrence-wins, <code>/P</code> accumulation, the five <code>/p</code> normalization rules, all six parse diagnostics, and the rendered help and option listings</td>
         </tr>
         <tr>
@@ -270,7 +255,7 @@
         </tr>
       </table>
       <t-b>
-        151 assertions in total. Each unit suite lives beside the code it tests as a
+        153 assertions in total. Each unit suite lives beside the code it tests as a
         <code>*_UnitTest.ixx</code> exporting one entry point, with a
         <code>*_TestDriver.cpp</code> that runs it and maps the failure count to an exit status.
       </t-b>
@@ -358,10 +343,11 @@ int main() {
       <a id="runners"></a>
       <h3>3. &nbsp;The Runners</h3>
       <t-b>
-        Two batch files sit at the top of the C++ project. Each brackets a suite with a
-        <code>=== &lt;name&gt; ===</code> banner and a
+        Three batch files sit at the top of the C++ project. Each test runner brackets a suite with
+        a <code>=== &lt;name&gt; ===</code> banner and a
         <code>--- &lt;name&gt;: exit status N (PASS|FAIL) ---</code> line, then prints a summary and
-        returns the number of failed suites as its own exit code.
+        returns the number of failed suites as its own exit code. The demonstration runner reports
+        the demonstration's exit status in a closing line of the same form and returns that status.
       </t-b>
       <table>
         <colgroup>
@@ -444,7 +430,9 @@ int main() {
       <a id="unitoutput"></a>
       <h3>4. &nbsp;Unit Suite Output</h3>
       <t-b>
-        Captured 2026-09-16 from the three drivers in the checked-in build. Each suite names every
+        Captured 2026-09-16 from the three drivers in the checked-in build. The Cmdline suite ran 50
+        assertions then; the second trim of &sect;5's <code>/p</code> normalization has since added
+        two, for 52. Each suite names every
         assertion, prints its count, and ends with the line its driver writes. The assertion names
         are the specification restated as claims, which is what makes a passing run readable as
         coverage rather than only as a number.
@@ -707,16 +695,18 @@ PASS</code></pre>
       <t-b>
         The resolution was to normalize line endings in the two affected comparisons and document
         the reasoning at the helper, rather than change a specification that had not been asked
-        about. Half the gap has since closed for an unrelated reason: the cross-document review
-        moved <code>/H</code> after Output construction, so the help text now carries LF and the
-        suite asserts it. The stderr half remains open by design, &sect;3.4 leaving the stderr
+        about. Half the gap has since closed: the tests ran with <code>/H</code> at step 2 and
+        Output construction at step 3, and a later change put Output construction at step 2 and
+        <code>/H</code> at step 3, so the help text now carries LF and the suite asserts it. The stderr half remains open by design, &sect;3.4 leaving the stderr
         terminator to the platform.
       </t-b>
       <t-b>
-        Assertion counts have moved four times, and each move is a specification change rather than
+        Assertion counts have moved five times, and each move is a specification change rather than
         a test change: 48, 19, 8, 40 at the first passing run; 48, 22, 8, 41 after the switch
-        defaults changed; 48, 24, 8, 42 after the first-match rule arrived; and 50, 28, 9, 49 after
-        the two-level block form of &sect;3.4 replaced the single-line record. A suite whose count
+        defaults changed; 48, 24, 8, 42 after the first-match rule arrived; 50, 28, 9, 49 after
+        the two-level block form of &sect;3.4 replaced the single-line record; 50, 39, 9, 53 after
+        the run summary of &sect;3.6 arrived; and 52, 39, 9, 53, 153 in all, after &sect;5's
+        <code>/p</code> normalization gained its second trim. A suite whose count
         tracks the documents is a suite that was rewritten from them.
       </t-b>
       <t-b>
@@ -726,7 +716,7 @@ PASS</code></pre>
         satisfy it. No suite exercises either. Building such a name means an unpaired surrogate on
         Windows or a non-UTF-8 byte sequence on POSIX, neither of which the existing fixtures
         create, and the POSIX branch does not compile on the machine this build runs on. What the
-        136 assertions prove is that the new rendering produces byte-identical output to the call
+        153 assertions prove is that the new rendering produces byte-identical output to the call
         it replaced for every ordinary name - the regression risk, and the reason they all still
         pass - not that the substitution branch is correct. &sect;6.2 asks the suites to check a
         claim rather than let it be read, so that claim is currently unchecked.

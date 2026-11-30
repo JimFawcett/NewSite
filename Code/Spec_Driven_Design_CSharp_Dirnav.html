@@ -130,64 +130,51 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Section 6 names eight framework calls this library does not use, which is more than either
-          sibling needed.
-          <ul>
-            <li>The base class library offers a method for nearly every rule, and most of them implement something close to the rule rather than the rule.</li>
-            <li><code>Encoding.UTF8.GetString</code> is the sharpest - it substitutes U+FFFD and reports nothing, so every file would pass the UTF-8 test. One constructor argument is the whole of the fix.</li>
-            <li>One of the eight would produce correct output today, and is listed because the correctness is a coincidence rather than a promise.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two rules resolve differently here than in either sibling.
-          <ul>
-            <li>One attributes query answers symbolic-link, directory, and file alike, and .NET sets the reparse-point flag on both platforms where C++ and Rust each call a platform-specific query.</li>
-            <li>The unrenderable-name rule needs no name test at all - on Windows every name renders, and on POSIX the runtime has already substituted before this library sees it.</li>
-            <li>The lazy enumerator is stepped by hand inside a <code>try</code>, since a <code>foreach</code> would put a mid-iteration failure beyond any handler this library could place.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>CSharp_TextFinder_Dirnav</code> walks the directory tree, selects files, reads
-            them, matches each line against the expression, and formats the results. It is the only
-            component that touches file contents, and it writes to no stream - every line goes out
-            through the <code>IOutput</code> interface it declares. The constructor builds the
-            regular expression once per run and throws if the pattern will not compile, as the C++
-            implementation does.
+            The walk is explicit recursion over a lazy enumeration, so the library handles entries as
+            the filesystem yields them, without collecting or reordering them. It steps the
+            enumerator by hand inside a <code>try</code>, because a <code>foreach</code> would put a
+            mid-iteration failure beyond any handler the library could place. A directory that
+            becomes unreadable part way through is therefore announced rather than silently
+            truncated. One instance serves every root path, so the expression is built once per run.
           </t-b>
           <t-b>
-            The walk is explicit recursion over a lazy enumeration, so the library handles entries in
-            filesystem order as they arrive. It steps the enumerator by hand inside a
-            <code>try</code>, so a directory that fails mid-iteration draws an announcement rather
-            than ending the walk. One attributes query per entry detects symbolic links, which the
-            walk skips, and separates files from directories on both platforms. Extension and
-            skip-list matching share one ordinal comparison, case-insensitive on Windows and
-            case-sensitive on POSIX, chosen at run time because one assembly serves both.
+            Two rules resolve differently here than in either sibling.
+            <ul class="tight">
+              <li>One attributes query per entry detects symbolic links, which the walk passes over,
+                and separates directories from files. .NET sets the reparse-point flag for a symbolic
+                link on both platforms, where C++ and Rust each call a platform-specific query.</li>
+              <li>The rule for names that cannot be rendered as text needs no name test. On Windows
+                every name renders, and on POSIX the runtime substitutes U+FFFD before the library
+                sees the name, so the entry draws <code>cannot open</code>.</li>
+            </ul>
+            Extension and skip-list matching share one ordinal comparison, case-insensitive on
+            Windows and case-sensitive on POSIX, chosen at run time because one assembly serves both
+            platforms.
           </t-b>
           <t-b>
             Before searching a file, the library checks its size, looks for NUL bytes, and verifies
-            UTF-8. The UTF-8 check uses a strict decoder, because the framework's default decoder
-            silently substitutes replacement characters and would admit every file. Line splitting is
-            the one rule the framework gets exactly right, so no splitter is written. Output paths use
-            forward slashes on every platform and start from the text the user typed, and the library
-            counts files and directories for the run summary the binary requests once at the end.
+            UTF-8 with a strict decoder. <code>Encoding.UTF8.GetString</code> substitutes U+FFFD and
+            reports nothing, so every file would pass the UTF-8 test; one constructor argument is the
+            whole of the fix. <code>TextReader.ReadLine</code> implements the parent's line-splitting
+            rule exactly, so the library writes no splitter.
           </t-b>
           <t-b>
-            The rule for file names that cannot be rendered as text needs no code here. Windows names
-            always render, and on POSIX the runtime substitutes characters before this library sees
-            the name.
+            Output paths use forward slashes on every platform and start from the text the user
+            typed. The library counts files and directories across every root, and it writes the run
+            summary, formatted with the invariant culture, when the binary asks once at the end.
           </t-b>
           <t-b>
-            The specification names more framework calls it does not use than either sibling does.
-            The base class library offers a method for nearly every rule, and most of those methods
-            implement something close to the rule rather than the rule. One of them would produce
-            correct output today, and the specification still declines it, because that correctness
-            rests on behavior no document promises.
+            The specification rejects more framework calls by name than either sibling's does. The
+            base class library offers a method for nearly every rule, and most of those methods
+            implement something close to the rule rather than the rule. One of them,
+            <code>Path.GetExtension</code>, produces correct output today, and the specification
+            still declines it because that correctness is a coincidence rather than a promise.
           </t-b>
         </details>
         <details>
@@ -724,14 +711,14 @@ public sealed class Dirnav&lt;TOutput&gt; where TOutput : IOutput
       </t-b>
       <t-b>
         The line is not gated on <code>/h</code>, which governs file announcements alone, and it
-        names no path, so this section's rendering rules do not reach it. Twelve unit-suite
+        names no path, so this section's rendering rules do not reach it. Ten unit-suite
         assertions cover it, and the one worth naming reads
         <code>accessed 1 files, 0 directories</code> from a root that is a regular file - the
         uninflected singular, asserted rather than left to be noticed.
       </t-b>
 
       <a id="rejected"></a>
-      <h3>6. &nbsp;Eight Calls Rejected by Name</h3>
+      <h3>6. &nbsp;Calls Rejected by Name</h3>
       <t-b>
         This specification names more framework calls it does not use than either sibling's does,
         and the count is not a stylistic difference. The base class library offers a method for
@@ -761,6 +748,10 @@ public sealed class Dirnav&lt;TOutput&gt; where TOutput : IOutput
           <td class="lightItem">Follow a link, and answer <code>false</code> for an entry that exists and cannot be opened</td>
         </tr>
         <tr>
+          <td class="lightItem"><code>Directory.GetFileSystemEntries</code></td>
+          <td class="lightItem">Reads the whole level into an array before the first entry is handled</td>
+        </tr>
+        <tr>
           <td class="lightItem"><code>Directory.GetFiles</code> then <code>GetDirectories</code></td>
           <td class="lightItem">Groups files ahead of directories, which &sect;3.2 forbids</td>
         </tr>
@@ -782,7 +773,8 @@ public sealed class Dirnav&lt;TOutput&gt; where TOutput : IOutput
         </tr>
       </table>
       <t-b>
-        The last row is the only one where the rejected call would produce correct output. It is
+        Apart from <code>GetFileSystemEntries</code>, which delays output without changing it, the
+        last row is the only one where the rejected call would produce correct output. It is
         listed because the correctness is a coincidence rather than a promise, and a reader
         comparing this library against the C++ one - where the same call is wrong - needs to know
         which of the two reasons applies here.

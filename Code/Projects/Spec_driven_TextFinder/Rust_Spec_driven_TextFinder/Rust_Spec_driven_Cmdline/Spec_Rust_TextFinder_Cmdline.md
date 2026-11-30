@@ -4,7 +4,7 @@ Specification for the `rust_textfinder_cmdline` library of the Rust TextFinder i
 
 ## 1. Purpose
 
-`rust_textfinder_cmdline` converts the program's arguments into a program-command `struct` that controls the behavior of `rust_textfinder_dirnav` and `rust_textfinder_output`. It is the single place in the Rust implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.
+`rust_textfinder_cmdline` converts the program's arguments into a program-command `struct` that controls the behavior of `rust_textfinder_dirnav`; `rust_textfinder_output` takes no configuration from it. It is the single place in the Rust implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.
 
 ## 2. Scope
 

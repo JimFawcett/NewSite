@@ -128,52 +128,46 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Ten startup steps, and the order is the specification rather than a consequence of it.
-          <ul>
-            <li>Step 2 constructs the sink before anything reaches stdout, so every write carries LF - an ordering that was a defect once.</li>
-            <li>Step 4 reads <code>argc</code> and no element of <code>argv</code>, because "no switch at all" is exactly "no tokens after the executable name".</li>
-            <li>Step 7 refuses a bad pattern in four sub-steps, one of which is a flush.</li>
-            <li>Step 9 asks for the run summary. The counts are Dirnav's; the one fact the library cannot have is that step 8 is finished.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two rules come out of the sink deferring its flush to destruction.
-          <ul>
-            <li>Every exit is a <code>return</code>, never <code>std::exit</code>, which would discard what steps 3, 4, and 7 wrote.</li>
-            <li>Nothing writes to stderr before stdout has been flushed.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>Cpp_TextFinder_Entry</code> builds the executable. It wires the three libraries
-            together and does no matching and no file reading of its own. It writes help, the option
-            listing, and startup diagnostics, but Cmdline composes that text; the binary decides
-            only when to write it and to which stream. It owns the skip list, the lifetime of the
-            three objects, and the exit code.
+            The specification fixes ten startup steps, and the order is the specification rather
+            than a consequence of it.
+            <ul class="tight">
+              <li>The binary constructs the output sink before anything reaches stdout, so every line
+                carries LF. An earlier specification wrote the <code>/v</code> listing first, and the
+                cross-document review caught the defect.</li>
+              <li>The bare-command-line test reads <code>argc</code> and no element of
+                <code>argv</code>, because "no switch at all" means no tokens after the executable
+                name.</li>
+              <li>When the search pattern will not compile, the binary writes the option listing,
+                flushes stdout, writes the diagnostic, and returns 1, so the user sees the expression
+                that failed.</li>
+              <li>The binary asks Dirnav for the run summary only after the last root path returns.
+                Dirnav holds the counts; the binary supplies the one fact the library cannot have,
+                that traversal is finished. Every early exit leaves before that step, so none writes
+                a summary.</li>
+            </ul>
           </t-b>
           <t-b>
-            The specification fixes a startup sequence, and the order matters. The binary constructs
-            the output sink before anything reaches stdout, so every line carries the same LF
-            terminator - an ordering that was once wrong and that a review caught. When the search
-            pattern will not compile, the binary writes the option listing before the diagnostic,
-            so the user sees the expression that failed. The binary asks for the run summary only after traversal
-            finishes, so early exits never write one.
-          </t-b>
-          <t-b>
-            The skip list starts with the project defaults, and a build-time function extends it.
-            That function lives only in the binary's source, so no library or test can call it.
+            The skip list starts with the 11 project defaults, and a build-time function,
+            <code>addSkipDirectory</code>, extends it. That function lives in the binary's source and
+            is exported from nothing, so no library or test can call it.
           </t-b>
           <t-b>
             Three exit codes cover success, a usage error, and failure to set up output. A malformed
-            regular expression counts as a usage error by decision, because the user typed it.
-            Every exit returns from <code>main</code> rather than calling <code>std::exit</code>,
-            because the sink flushes only when destroyed, and nothing writes to stderr until stdout
-            has been flushed.
+            regular expression counts as a usage error by decision, because the user typed it. The
+            C++ specifications fix the wording of every diagnostic on stderr; the project
+            specification binds only their shape, destination, and exit code.
+          </t-b>
+          <t-b>
+            The sink defers its flush to destruction, and two rules follow from that. Every exit is a
+            <code>return</code> from <code>main</code>, never <code>std::exit</code>, which would
+            discard what the help, bare-command-line, and bad-pattern steps wrote. Nothing writes to
+            stderr before stdout has been flushed.
           </t-b>
           <t-b>
             The C++ binary does not decode non-ASCII command-line arguments on Windows, a stated
@@ -188,7 +182,7 @@
 <p>Specification for the <code>Cpp_TextFinder_Entry</code> binary of the C++ TextFinder implementation. This document refines <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> and inherits structural decisions from <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Cpp_Spec_driven_TextFinder/Cpp_TextFinder_Structure.md" target="_blank">Cpp_TextFinder_Structure.md</a>.</p>
 <h3>1. Purpose</h3>
 <p><code>Cpp_TextFinder_Entry</code> is the command-line entry point of the C++ TextFinder. It parses invocation arguments, wires the three libraries together, and drives directory traversal. Matching and file I/O belong to <code>Cpp_TextFinder_Dirnav</code> and <code>Cpp_TextFinder_Output</code>; the binary performs neither.</p>
-<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes none of it. Each is a string <code>Cpp_TextFinder_Cmdline</code> hands it, and the binary decides only when to write it and to which stream. Match blocks and announcements it neither composes nor writes.</p>
+<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes almost none of it. The help text, the option listing, and the usage line are strings <code>Cpp_TextFinder_Cmdline</code> hands it, and the binary decides only when to write them and to which stream. The exceptions are its own two diagnostics: <code>cannot initialize output</code>, and the malformed-expression diagnostic, which it assembles around <code>usageLine()</code>. Match blocks and announcements it neither composes nor writes.</p>
 <h3>2. Scope</h3>
 <p>This spec covers only the binary. Switch behavior is defined in the parent <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> §4–§5. Library behavior is specified in each library's own <code>Spec_*.md</code>.</p>
 <h3>3. Responsibilities</h3>
@@ -299,9 +293,11 @@
       </t-b>
       <t-b>
         The binary does write process-level text of its own - help, the resolved option listing,
-        and startup diagnostics - but it composes none of it. Each is a string
+        and startup diagnostics - but it composes almost none of it. Each is a string
         <code>Cpp_TextFinder_Cmdline</code> hands it, and the binary decides only when to write it
-        and to which stream. Block lines and announcements it neither composes nor writes.
+        and to which stream. The exceptions are its own two diagnostics: the malformed-regex
+        diagnostic of step 7, which it assembles around <code>usageLine()</code>, and
+        <code>cannot initialize output</code>. Block lines and announcements it neither composes nor writes.
       </t-b>
       <t-b>
         Three things it owns outright:
@@ -518,7 +514,7 @@
         C++ adopts the wording &sect;5.2 supplies without changing a character, so nothing the
         program emits moved. What moved is where a test looks to check it: at these two documents
         rather than at the parent, and not at another implementation, which is free to word it
-        differently. The 49 integration assertions were already comparing against those exact
+        differently. The 49 integration assertions of the time were already comparing against those exact
         strings and needed no change.
       </t-b>
       <t-b>
@@ -556,7 +552,7 @@
       <a id="limits"></a>
       <h3>6. &nbsp;Stated Limits</h3>
       <t-b>
-        Two non-goals, and one of them is a portability limit rather than a design choice.
+        Three non-goals, and one of them is a portability limit rather than a design choice.
       </t-b>
       <t-b>
         <ul class="tight">
@@ -571,6 +567,8 @@
             expression holding non-ASCII characters may reach this implementation differently than
             it reaches the Rust, C#, and Python ones, and &sect;6's consistency guarantee speaks
             only to the command lines all four accept.</li>
+          <li><strong>No configuration file.</strong> The binary reads none and offers no runtime
+            means of extending the skip list; Section 3 covers the compiled-in calls that do.</li>
         </ul>
       </t-b>
 

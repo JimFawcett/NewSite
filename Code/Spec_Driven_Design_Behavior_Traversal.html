@@ -128,59 +128,50 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          One rule runs under several of these: an entry TextFinder finds on its own it may pass
-          over in silence, and an entry the user typed it owes an explanation for.
-          <ul>
-            <li>That is why the skip list is not consulted for a root path, and why a root that is a link is announced.</li>
-            <li><code>/p</code> matches the file's last dot-suffix, so <code>.gitignore</code> has extension <code>gitignore</code> - which is why the C++ spec rejects <code>path::extension()</code> by name.</li>
-            <li>Three admission tests in a fixed order: size from the filesystem, then no NUL byte, then valid UTF-8.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two retreats are on the record, and Section 6 settles which gates the run counts.
-          <ul>
-            <li>Sorted sibling order gave way to filesystem order, and three places changed together so the document would not claim what it no longer delivered.</li>
-            <li>Read-then-test gave way to test-then-read, which had been reading a 200 MB file in order to refuse it.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            This page follows TextFinder from a root path down to the files it searches. TextFinder
-            walks the tree depth-first and visits entries in the order the filesystem returns them,
-            without sorting. An earlier draft required sorted order, which gave the same output on
-            every platform. The project traded that for streaming and simpler code, and the
-            specification now limits its promise of identical output order to runs on the same
-            platform and filesystem.
+            One rule runs under several of the behaviors above: TextFinder may pass over an entry it
+            finds on its own in silence, but it owes an explanation for an entry the user typed. The
+            rule exempts a root path from the skip list, so a root named <code>build</code> is
+            traversed while a <code>build</code> directory beneath it is pruned; an intermediate
+            version dropped that exemption, and the current text restores it. The same rule makes a
+            root that is a symbolic link draw <code>cannot open</code>. No root-path outcome changes
+            the exit code.
           </t-b>
           <t-b>
-            TextFinder never enters directories on a short skip list of version-control and
-            build-output names, and it never opens symbolic links. Both happen silently, because
-            TextFinder chose not to do that work. One rule runs through the page: TextFinder may pass
-            over an entry it finds on its own without comment, but it owes an explanation for an
-            entry the user typed. So a root path on the skip list still gets searched, and a root path
-            that is a symbolic link gets an announcement.
+            The project gave up a stronger guarantee to get filesystem order. An earlier draft required
+            ascending basename order, which gave the same order on every platform and over time;
+            filesystem order streams each directory instead of buffering it and reads more cleanly.
+            Three places changed together so the specification would not claim what it no longer
+            delivered, and its promise of a reproducible emission order now holds only across runs
+            over the same tree on the same platform and filesystem.
           </t-b>
           <t-b>
-            The extension filter treats a file's last dot-suffix as its extension, even for a name
-            that starts with a dot, so <code>.gitignore</code> has the extension
-            <code>gitignore</code>. The C++ specification warns against the standard library call
-            that gets this wrong, because that call is the one an implementer would reach for first.
+            The <code>/p</code> filter treats a file's last dot-suffix as its extension, even for a
+            name that starts with a dot, so <code>.gitignore</code> has the extension
+            <code>gitignore</code>. The C++ specification rejects
+            <code>std::filesystem::path::extension()</code> by name, because that call returns an
+            empty string for <code>.gitignore</code> and is the plausible one to reach for.
           </t-b>
           <t-b>
-            Before searching a file, TextFinder applies three tests in a fixed order: a size limit
-            read from the filesystem, then a check for NUL bytes, then a check for valid UTF-8. The
-            NUL test exists because some UTF-16 text also passes as valid UTF-8. Checking size first
-            fixed an earlier draft that would have read a very large file in full only to reject it.
+            A selected file passes three admission tests in a fixed order: size from the filesystem,
+            then no NUL byte, then valid UTF-8. The NUL test exists because a UTF-16 file of ASCII text
+            is valid UTF-8. A file over the size limit draws <code>too large</code>, which
+            <code>/h</code> cannot hide; one that fails the NUL or UTF-8 test draws
+            <code>skipped</code>, which <code>/h</code> can. An earlier draft had TextFinder read a file
+            in full and then test its size, which would have read an oversized file only to refuse
+            it; the current text tests the size first.
           </t-b>
           <t-b>
-            The page closes by showing how these gates decide the file and directory counts in the
-            run summary. The counts measure work TextFinder attempted, not announcements it wrote, so
-            a run can report more open failures than its file count suggests.
+            The page closes by settling which of these gates the run summary counts. A file counts
+            once it passes <code>/p</code> and TextFinder takes its size; a directory counts once
+            TextFinder reads its entries or tries to. The counts measure work attempted rather than
+            announcements written, so a run can print more <code>cannot open</code> lines than its
+            file count admits to.
           </t-b>
         </details>
         <details>
@@ -367,7 +358,7 @@
             only by <code>/p</code> or by the skip list.</li>
           <li><strong>Each item is normalized.</strong> Trimmed of surrounding whitespace, then
             stripped of one leading dot if present, so <code>cpp</code> and <code>.cpp</code> are
-            equivalent. Empty items are discarded, so <code>"cpp,,rs"</code> and
+            equivalent, then trimmed again, so <code>". cpp"</code> yields <code>cpp</code>. Empty items are discarded, so <code>"cpp,,rs"</code> and
             <code>"cpp, rs"</code> name the same two extensions.</li>
           <li><strong>Comparison follows the platform</strong>, case-sensitive on POSIX and
             case-insensitive on Windows, as skip-list entries do.</li>
@@ -416,7 +407,7 @@
       <t-b>
         Test 1 reads metadata and tests 2 and 3 read bytes, and the ordering follows from that. An
         earlier draft said TextFinder reads the file in full and then admits it if it passes three
-        tests, the first being size, which would have read a 200 MB file in order to refuse it. The
+        tests, the first being size, which would have read an oversized file in full in order to refuse it. The
         current text is test-then-read: the filesystem-reported size is checked first, and the
         read-in-full justification attaches only to the NUL and UTF-8 tests.
       </t-b>

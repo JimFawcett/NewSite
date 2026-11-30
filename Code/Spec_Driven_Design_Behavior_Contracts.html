@@ -129,63 +129,55 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The consistency claim is stated with its limits rather than overstated.
-          <ul>
-            <li>Reproducible order only over the same tree on the same platform and filesystem, since traversal follows filesystem order.</li>
-            <li>Only for patterns all four engines accept, and only for command lines every argument vector can carry.</li>
-            <li>The guarantee is over stdout and the exit code. What reaches stderr is each implementation's own.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          No regex engine spans the four languages, so the specification names one per language and
-          fixes the subset they accept alike.
-          <ul>
-            <li>The subset works because TextFinder asks one question of a line and reports the whole line, leaving greediness and capture groups unobservable.</li>
-            <li>A pattern outside the subset is accepted anyway, and Section 5 names the two costs - the larger being a difference not in output but in whether there is output.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            This page covers what the specification promises across implementations and where each
-            promise stops. TextFinder's public interface beyond the command line is one function,
-            <code>addSkipDirectory</code>, which a build calls to add names to the skip list. It
-            extends the defaults rather than replacing them, so no build can drop a default by
-            accident. Each language picks the function's exact signature, and the specification names
-            a run-time mechanism as not yet decided so no implementer invents one.
+            Each language's specification fixes the exact name, parameter type, and return type of
+            <code>addSkipDirectory</code>, and whether anything outside the program can call it. The
+            C++ implementation takes the narrow reading and exports the function from nothing. The
+            specification also names a run-time mechanism, such as a configuration file, as not yet
+            decided, so a reader knows it was considered and an implementer knows not to invent one.
           </t-b>
           <t-b>
-            The specification leaves internal structure to each language with one exception: the
-            traversal component keeps the run counts, and the program asks it for the summary line
-            once at the end. Fixing that location lets a tester hold all four implementations to the
-            same counts, so a mismatch points to a defect.
+            The run-count rule is a deliberate exception to leaving internal structure to each
+            language. A count kept in a different place in each implementation could not be held to
+            agree, and fixing its location makes a mismatched pair of numbers evidence of a defect.
+            Each language still names the call in its own idiom, and no implementation exposes an
+            accessor for either count.
           </t-b>
           <t-b>
-            Three requirements apply to every implementation: it runs on Windows and POSIX, it uses
-            only the standard library and its language's supported packages, and it produces the
-            same matches as the others. The specification states that consistency promise with its
-            limits. Output order repeats only on the same tree, platform, and filesystem, and the
-            promise covers only patterns all four regex engines accept and command lines every
-            implementation can receive. It covers stdout and the exit code, not stderr.
+            The specification states the consistency requirement with its limits rather than
+            overstating it. Emission order is reproducible only over the same tree on the same
+            platform and filesystem, since traversal follows filesystem order; an earlier draft
+            required sorted order and could claim more. The guarantee covers only patterns all four
+            engines accept alike and command lines every implementation's argument vector can carry,
+            and it covers stdout and the exit code, not stderr. Against those limits the
+            specification fixes four things outright: the block form and its indent, the exit code,
+            the run summary, and the option listing.
           </t-b>
           <t-b>
-            No regex engine spans all four languages, so the specification names one per language
-            and defines a portable subset of syntax they treat alike on ASCII text. TextFinder still
-            accepts patterns outside that subset, and the specification names the cost: one engine
-            may reject a pattern that another accepts, so one run produces no output while the other
-            searches the tree. A test that compares implementations stays inside the subset, or it
-            ends up testing the engines.
+            No regex engine spans the four languages, so the specification names one per language and
+            fixes a portable subset of syntax they accept alike. The subset works because TextFinder
+            asks one question of a line and reports the whole line, which leaves greediness and
+            capture groups unobservable; even inside it, the engines agree only on ASCII lines.
+            TextFinder accepts a pattern outside the subset anyway, and the specification names two
+            costs. The larger is that one engine may refuse the pattern and exit 1 while another
+            searches the tree and exits 0 - a difference not in output but in whether there is
+            output. The smaller is that two engines that both accept a pattern may still match
+            different lines. A test that compares implementations stays inside the subset, or it
+            tests the engines.
           </t-b>
           <t-b>
             Each implementation provides unit suites, an integration suite that drives the built
-            program, and a dated demonstration run against the project's own tree. The page closes
-            with two non-goals: TextFinder does not modify files, and it does not follow symbolic
-            links or search binary files. Both repeat earlier decisions, so a reader looking for what
-            the program will not do finds the answer in one place.
+            program, and a demonstration run against the project's own tree whose capture states its
+            date. A runner for each kind counts a suite that was never built as a failure. The page
+            closes with two non-goals: TextFinder does not modify files, and it does not follow
+            symbolic links or search binary files. Both restate decisions made earlier in the
+            specification, so a reader looking for what the program will not do finds the answer in
+            one place.
           </t-b>
         </details>
         <details>
@@ -256,8 +248,9 @@
         &sect;3.4 fixes the block form: a count kept in a different place in each implementation is
         a count the four cannot be held to agree on, and agreement is exactly what makes a
         mismatched pair of numbers evidence of a defect. What each language still fixes for itself
-        is the call's name, parameter list, and return type - <code>emitRunSummary()</code> in C++
-        and C#, <code>emit_run_summary(&amp;mut self)</code> in Rust - in the idiom &sect;3.5
+        is the call's name, parameter list, and return type - <code>emitRunSummary()</code> in C++,
+        <code>EmitRunSummary()</code> in C#, <code>emit_run_summary(&amp;mut self)</code> in Rust,
+        and <code>emit_run_summary(self)</code> in Python - in the idiom &sect;3.5
         already leaves open for <code>addSkipDirectory</code>. No implementation exposes an
         accessor for either count: the line is the whole of what they are for, and a unit suite
         reads them by reading that line through its own output double.
@@ -286,9 +279,9 @@
         </ul>
       </t-b>
       <t-b>
-        Three further things are fixed rather than left to the implementation, so that a comparison
-        can rest on them: the two-level block form and its indent, the exit code, and the form of
-        the option listing.
+        Four further things are fixed rather than left to the implementation, so that a comparison
+        can rest on them: the two-level block form and its indent, the exit code, the form of the
+        run summary, and the form of the option listing.
       </t-b>
       <t-b>
         The guarantee is over stdout. Two implementations given the same command line write the
@@ -336,8 +329,10 @@
         test of the rest - its two counts follow from selection rules the specification already
         fixes, so two implementations run over the same tree with the same command line report the
         same pair, and a disagreement is a defect in one of them rather than a difference of
-        convention. Run over the shared documents of this project on one day, all four
-        implementations report <code>accessed 14 files, 1 directories</code>.
+        convention. Run over the shared documents of this project in the captures of
+        2026-09-24, all four implementations report <code>accessed 14 files, 1 directories</code>.
+        The C++ capture of 2026-10-09 reports <code>accessed 17 files, 1 directories</code> for the
+        same command line, the project root having gained documents in between.
       </t-b>
 
       <a id="engines"></a>

@@ -125,60 +125,43 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The terminator rule the C# thread was written for lands harder here, because Python has
-          two ways to get it wrong rather than one.
-          <ul>
-            <li><code>sys.stdout</code> is opened with <code>newline=None</code>, which translates every <code>\n</code> to <code>\r\n</code> on Windows, and <code>print</code> writes through it.</li>
-            <li>The sink owns a <code>TextIOWrapper</code> over <code>sys.stdout.buffer</code> with four properties fixed by the specification, so <code>PYTHONIOENCODING</code> and <code>-X utf8</code> cannot reach this program's output.</li>
-            <li><code>print</code> and <code>sys.stdout.write</code> are forbidden implementation-wide, not merely unused here.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          One sink, one buffer, and every write guarded - including the one that reports a failure.
-          <ul>
-            <li>A second sink raises, because two buffers over one stream reorder the output silently and only under load.</li>
-            <li>The rule costs one module-level <code>bool</code> here, where Rust needs two constructs and C++ needs none at all.</li>
-            <li>Writing <code>output failed</code> is itself a write that can fail. A probe demonstrated the escape before the guard closed it.</li>
-            <li><code>__exit__</code> calls <code>detach</code> rather than <code>close</code>, because closing this wrapper would close the stream the interpreter still owns.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>python_textfinder_output</code> is the sink. It receives fully formed strings from the
-            traversal, writes each one as a line to stdout, and absorbs any write failure so that neither
-            the traversal nor the binary has to deal with it. It formats nothing itself.
+            The sink absorbs every write failure, so neither the traversal nor the binary has to reason
+            about one. Its second write method, <code>write_text</code>, carries the binary's help text
+            and option listing, which the command-line library returns already terminated.
           </t-b>
           <t-b>
-            The sink offers two write methods. The one on the shared interface adds a line terminator,
-            and a second, used only by the binary for help and the option listing, writes text as given.
-            Keeping the second off the interface stops the traversal from emitting unterminated text.
-            Python has no way to forbid subclassing, so the rule against deriving from the sink lives in
-            the specification rather than in the language.
+            The project's LF terminator rule was written with C# in view, and Python meets the same
+            hazard by a different route. <code>sys.stdout</code> is opened with
+            <code>newline=None</code>, which translates every <code>\n</code> to <code>\r\n</code> on
+            Windows, and <code>print</code> writes through it. The sink therefore owns a
+            <code>TextIOWrapper</code> over <code>sys.stdout.buffer</code> with four properties the
+            specification fixes, among them UTF-8 and no newline translation, so
+            <code>PYTHONIOENCODING</code> and <code>-X utf8</code> cannot reach this program's output.
+            <code>print</code> and <code>sys.stdout.write</code> are forbidden implementation-wide, not
+            merely unused here.
           </t-b>
           <t-b>
-            The project requires LF line endings on every platform, and Python's standard output works
-            against that: on Windows it translates every newline to CRLF, and <code>print</code> writes
-            through it. The sink wraps the underlying byte stream with its own writer, fixed to UTF-8 and
-            LF, and the whole implementation stays away from <code>print</code> and
-            <code>sys.stdout</code>. As a result, environment settings cannot change what the program
-            writes.
+            Only one sink may exist. A second raises, because two buffers over one stream would reorder
+            the output silently and only under load. The rule costs one module-level <code>bool</code>
+            here, where Rust needs two constructs and C++ has no equivalent rule at all.
           </t-b>
           <t-b>
-            Only one sink may exist, since two buffers over the same stream would reorder output under
-            load. When a write fails, the sink flushes what it holds, writes one notice to stderr, and
-            discards everything after that. A review showed by running the program that the notice itself
-            could fail and let an exception escape, and a guard now closes that gap.
+            When a write fails, the sink flushes what it holds, writes one <code>output failed</code>
+            notice to stderr, and discards everything after that. The notice is itself a write that can
+            fail. A probe during the review showed an <code>OSError</code> escaping when both streams were
+            broken, and a guard now closes that gap.
           </t-b>
           <t-b>
             Output is buffered, and the binary's <code>with</code> statement guarantees the final flush,
-            because Python offers no destructor that runs reliably. On release the sink detaches its
-            writer rather than closing it, so the stream the interpreter still owns stays open. The page
-            closes with the full source.
+            because Python offers no destructor that runs reliably. On release, <code>__exit__</code>
+            calls <code>detach</code> rather than <code>close</code>, because closing the wrapper would
+            close the stream the interpreter still owns. The page closes with the full source.
           </t-b>
         </details>
         <details>
@@ -558,10 +541,10 @@
         <code>line_buffering</code> is <code>False</code> and <code>write_through</code> is
         <code>False</code>, so the <code>TextIOWrapper</code> defers a write until its buffer fills
         and the <code>BufferedWriter</code> beneath it defers again. With either set the writer would
-        push every call through to the operating system, and a search emitting 107 lines - the count
+        push every call through to the operating system, and a search emitting 108 lines - the count
         invocation 2 of the
         <a target="_blank" href="Spec_Driven_Design_Python_Demonstration.html">demonstration</a>
-        reports - would pay 107 system calls for nothing.
+        reports - would pay 108 system calls for nothing.
       </t-b>
       <t-b>
         No flush is performed per line. The stream is flushed when the sink is released, and

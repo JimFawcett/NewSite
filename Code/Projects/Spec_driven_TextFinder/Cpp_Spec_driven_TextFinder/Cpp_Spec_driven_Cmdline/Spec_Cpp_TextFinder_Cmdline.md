@@ -4,7 +4,7 @@ Specification for the `Cpp_TextFinder_Cmdline` library of the C++ TextFinder imp
 
 ## 1. Purpose
 
-`Cpp_TextFinder_Cmdline` converts `argc`/`argv` into a program-command `struct` that controls the behavior of `Cpp_TextFinder_Dirnav` and `Cpp_TextFinder_Output`. It is the single place in the C++ implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.
+`Cpp_TextFinder_Cmdline` converts `argc`/`argv` into a program-command `struct` that controls the behavior of `Cpp_TextFinder_Dirnav`; `Cpp_TextFinder_Output` takes no configuration from it. It is the single place in the C++ implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.
 
 ## 2. Scope
 

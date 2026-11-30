@@ -126,60 +126,43 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          C# is the language the terminator rule was written for, and this component is where the
-          prediction gets tested.
-          <ul>
-            <li><code>Console.WriteLine</code> terminates with <code>Environment.NewLine</code>, so the framework's most obvious way to write a line is the one the specification forbids.</li>
-            <li>The rule was promoted to the parent specification on the C# case before any C# code existed. It held.</li>
-            <li><code>Console.Out</code> is not used at all - the sink wraps the standard output stream directly, so nothing a library loaded later reconfigures can reach this program's output.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          One sink, one buffer, and failure absorbed rather than reported.
-          <ul>
-            <li>A second sink throws, because two buffers over one stream reorder the output silently and only under load.</li>
-            <li>The rule costs one static field here, where Rust needs two constructs and C++ needs none at all.</li>
-            <li>A failed write flushes, writes one notice, and discards everything after - and no caller ever learns of it.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>CSharp_TextFinder_Output</code> is the sink. It receives fully formatted strings
-            from the traversal, writes each one to stdout as a line, and absorbs any write failure so
-            no caller has to reason about it. One write method adds the line terminator and the other
-            writes text verbatim. Only the first sits on the interface, so the traversal cannot emit
-            unterminated text. The class is sealed, so no subclass can change the emission order.
-          </t-b>
-          <t-b>
             C# is the language the parent's line-terminator rule was written for.
-            <code>Console.WriteLine</code> writes CRLF on Windows, so the framework's most obvious
-            way to write a line is the one the specification forbids. The rule moved up to the parent
-            specification on that prediction before any C# code existed, and it held. The sink
-            bypasses <code>Console.Out</code> and wraps the standard output stream in its own writer,
-            which writes LF and no byte-order mark, so nothing configured elsewhere reaches the
-            output.
+            <code>Console.WriteLine</code> terminates with <code>Environment.NewLine</code>, CRLF on
+            Windows, so the framework's most obvious way to write a line is the one the specification
+            forbids. The rule began in the C++ Output specification, and a cross-document review
+            promoted it to the parent on the C# case before any C# code existed. This component tests
+            that prediction, and the prediction held.
           </t-b>
           <t-b>
-            The process holds one sink. Creating a second one throws, because two buffers over one
-            stream would reorder output silently and only under load.
+            The sink does not use <code>Console.Out</code> at all. It wraps the standard output
+            stream in its own writer, which writes LF and no byte-order mark, so nothing a library
+            loaded later reconfigures can reach this program's output.
+          </t-b>
+          <t-b>
+            The process holds one sink and one buffer. Creating a second sink throws, because two
+            buffers over one stream would reorder output silently and only under load. A private
+            static field holds the rule, where Rust needs a <code>thread_local!</code> and a
+            <code>Cell</code> and C++ has no equivalent rule at all.
           </t-b>
           <t-b>
             A failed write, such as a closed pipe or a full disk, flushes what it can, writes one
             notice to stderr, and discards everything after. The failure never reaches a caller and
             never changes the exit code, which reports whether TextFinder could do what it was asked,
-            not whether anyone received the output. The sink catches only the exception types stream
-            writes document, so a defect in the library does not hide behind an output notice.
+            not whether anyone received the output. The sink catches only the two exception types
+            stream writes document, so a defect in the library does not hide behind an output notice.
           </t-b>
           <t-b>
-            Output stays buffered until the sink is disposed. C# has no destructor to flush at scope
-            exit and a finalizer might never run, so the guarantee moves to the caller, which holds
-            the sink in a <code>using</code> statement. One ordering rule keeps the buffering from
-            reordering output: stdout gets flushed before anything writes to stderr.
+            The sink performs no flush per line. It flushes when disposed, or on demand through
+            <code>Flush</code>. C# has no destructor that runs at scope exit and a finalizer might
+            never run, so the guarantee moves to the caller, which holds the sink in a
+            <code>using</code> statement. One ordering rule keeps the buffering from reordering
+            output: stdout gets flushed before anything writes to stderr.
           </t-b>
         </details>
         <details>
@@ -498,9 +481,9 @@
       <t-b>
         <code>AutoFlush</code> is <code>false</code>, so the <code>StreamWriter</code> defers a
         write until its buffer fills. With <code>AutoFlush</code> set the writer would flush on
-        every call, and a search emitting 79 lines - the count invocation 2 of the
+        every call, and a search emitting 92 lines - the count invocation 2 of the
         <a target="_blank" href="Spec_Driven_Design_CSharp_Demonstration.html">demonstration</a>
-        reports - would pay 79 system calls for nothing.
+        reports - would pay 92 system calls for nothing.
       </t-b>
       <t-b>
         No flush is performed per line. The stream is flushed when the sink is disposed, and
@@ -551,8 +534,8 @@
       <a id="source"></a>
       <h3>6. &nbsp;Source</h3>
       <t-b>
-        <code>StdoutSink.cs</code> in full. At 137 lines it is the second-smallest source in the
-        project, and the ratio to its 115-line specification is the point of the component: a sink
+        <code>StdoutSink.cs</code> in full. At 137 lines it makes the smallest of the three
+        libraries, and the ratio to its 109-line specification is the point of the component: a sink
         that does one thing can be specified exhaustively.
       </t-b>
       <h5 class="indent">src/StdoutSink.cs</h5>

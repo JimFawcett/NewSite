@@ -125,59 +125,49 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The constructor is interesting for what it does not do and for what it refuses.
-          <ul>
-            <li>Rust writes the bytes it is given, so the LF requirement is met by doing nothing - where the C++ sink needs a mode call, two headers, and a failure path.</li>
-            <li><code>new</code> yields <code>Some</code> once and <code>None</code> thereafter, because two buffers over one stdout reorder the output silently and only under load.</li>
-            <li><code>Default</code> is deliberately not implemented, since it would offer callers a constructor that silently produces a second buffer.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Failure is absorbed rather than reported, and the specification states the three
-          properties that follow.
-          <ul>
-            <li>Flush first, one notice rather than one per discarded line, and nothing reaches a caller.</li>
-            <li>A method returning <code>()</code> where the operation returns a <code>Result</code> is usually a smell; here it is the interface the structure document asked for.</li>
-            <li>The flush on drop is named separately, being the write most likely to be the first one that fails.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>rust_textfinder_output</code> is the sink. It receives fully formatted strings,
-            writes each one to stdout as a line, and adds nothing but the line terminator. It takes
-            no configuration, because traversal formats every line before handing it over. Of its
-            two write methods, traversal reaches only the one that terminates the line, so it cannot
-            emit partial text.
+            The parent specification requires that the runtime not translate the line terminator.
+            Rust's standard output writes the bytes it is given, so this crate meets the requirement
+            by doing nothing, where the C++ sink needs a mode call, two headers, and a failure path.
+            Both binaries construct the sink before any write to stdout, for different reasons: C++
+            because the mode is a property of the stream, Rust because the sink owns the only stdout
+            handle.
           </t-b>
           <t-b>
-            The parent specification requires that the runtime not translate line endings. Rust's
-            standard output already writes the bytes it receives, so this crate meets the
-            requirement by doing nothing, where the C++ sink needs platform-specific setup and a
-            failure path to do the same.
+            The sink allows one instance per process. <code>new</code> yields <code>Some</code> once
+            and <code>None</code> thereafter, because two independent buffers over one stdout would
+            reorder the output, silently and only under load. <code>Default</code> is deliberately
+            not implemented, since it would offer callers a constructor that silently produces a
+            second buffer. That <code>None</code> is one of the two paths to exit code 2.
           </t-b>
           <t-b>
-            The sink allows only one instance per process. Two independent buffers over one stdout
-            would let lines reach the stream out of order, silently and only under load, so the
-            constructor succeeds once and refuses after that. The type deliberately offers no default
-            constructor, since that would give callers a way to make the second buffer.
+            The sink absorbs write failures rather than reporting them, and the specification states
+            three properties of that sequence.
+            <ul class="tight">
+              <li>It flushes stdout before writing its notice, so every buffered line reaches the
+                stream ahead of the explanation.</li>
+              <li>It writes one notice, not one per discarded line, and discards everything after.</li>
+              <li>No caller sees the failure: traversal continues, and the exit code does not
+                change.</li>
+            </ul>
+            A method returning <code>()</code> where the operation returns a <code>Result</code> is
+            usually a smell; here it is the interface the structure document asked for.
           </t-b>
           <t-b>
-            The sink absorbs write failures rather than reporting them. On the first failure it
-            flushes what it can, writes one notice to stderr, and discards everything after. No
-            caller sees the failure, traversal continues, and the exit code does not change. The
-            <code>Output</code> trait returns nothing, so absorbing the failure is the contract, not
-            an oversight.
+            The sink buffers output and performs no flush per line. It flushes when the binary drops
+            it on the way out, and an on-demand flush serves the one case that needs the buffer
+            drained earlier. The specification names the flush on drop separately, because it is the
+            write most likely to be the first one that fails. One rule keeps the buffering from
+            reordering output: stdout is flushed before any write to stderr.
           </t-b>
           <t-b>
-            The sink buffers output and flushes once, when the binary drops it on the way out. One
-            rule keeps that buffering from reordering output: stdout is flushed before anything goes
-            to stderr. The page closes with the source and unit suite, and carries no prompt records
-            of its own.
+            The page closes with the source. It carries no prompt records of its own; the three audit
+            items that reach this component sit on the Process page.
           </t-b>
         </details>
         <details>
@@ -502,8 +492,8 @@ impl Drop for StdoutSink {
       <a id="source"></a>
       <h3>6. &nbsp;Source</h3>
       <t-b>
-        <code>lib.rs</code> in full. It is the smallest source in the project at 83 lines, and the
-        ratio to its 110-line specification is the point of the component: a sink that does one
+        <code>lib.rs</code> in full. It is the smallest library source in the project at 83 lines, and the
+        ratio to its 104-line specification is the point of the component: a sink that does one
         thing can be specified exhaustively.
       </t-b>
       <h5 class="indent">Rust_Spec_driven_Output/src/lib.rs</h5>

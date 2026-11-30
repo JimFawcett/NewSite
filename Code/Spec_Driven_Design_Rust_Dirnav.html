@@ -130,62 +130,53 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Four standard-library calls are rejected by name, each because the plausible call is
-          subtly wrong.
-          <ul>
-            <li><code>fs::metadata</code> follows a link and would hide the case the specification requires be announced.</li>
-            <li><code>Path::extension</code> returns nothing for <code>.gitignore</code>.</li>
-            <li><code>str::lines</code> implements two of the three terminators, so a classic Mac OS file would arrive as one line.</li>
-            <li>A directory-walking crate would own the descent this library must own.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two details are worth reading for what the language decides rather than the specification.
-          <ul>
-            <li><code>str::from_utf8</code> supplies all four UTF-8 rejections, where C++ writes them out by hand for want of such a call.</li>
-            <li>The file count is incremented at two call sites rather than inside <code>examine</code> - the one place this implementation's shape forced a choice its siblings did not face.</li>
-            <li>The hand-written <code>Lines</code> iterator is what lets a search stop reading at the first match.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>rust_textfinder_dirnav</code> does the search itself. It walks the directory tree,
-            selects files by extension, reads and admits them, matches each line against the
-            expression, and formats each matching file into a block. It is the only component that
-            touches file contents, and it writes to no stream; every line goes to the sink through
-            the <code>Output</code> trait it declares, bound at compile time.
+            Each line reaches the sink as it is produced, and nothing is accumulated for a file. The
+            library announces every failure it meets through the sink rather than returning it, so
+            the caller has nothing to report on its behalf.
           </t-b>
           <t-b>
-            The borrow checker carries the access rules. The library borrows the skip list and the
-            parsed commands read-only and borrows the sink exclusively, and the binary must keep all
-            three alive for the whole search. Nothing in traversal panics: the library handles every
-            failure it meets and announces it through the sink rather than returning it.
+            The specification rejects several plausible calls by name, each because it is subtly
+            wrong.
+            <ul class="tight">
+              <li><code>fs::metadata</code> follows a symbolic link and would hide the case the
+                specification requires be announced.</li>
+              <li><code>Path::extension</code> returns nothing for <code>.gitignore</code>, which the
+                parent specification gives the extension <code>gitignore</code>.</li>
+              <li><code>str::lines</code> implements two of the three line terminators, so a classic
+                Mac OS file would arrive as one line.</li>
+              <li><code>Path::display</code> renders the platform's separator, so the same tree would
+                produce different output on Windows.</li>
+              <li>A directory-walking crate would own the descent this library must own.</li>
+            </ul>
           </t-b>
           <t-b>
-            Much of the page explains why the obvious standard-library call is the wrong one. The
-            library checks link status without following the link, so a symbolic link gets the
-            announcement the specification requires. It takes the extension as the text after the
-            last dot, so a dot-file has one. It writes its own recursion rather than using a
-            directory-walking crate, because the library must own the decision to descend. It splits
-            lines with its own iterator, because the standard one misses one of the three line
-            terminators. That iterator also lets a search stop reading at the first match.
+            Several details follow from Rust rather than from the specification.
+            <ul class="tight">
+              <li><code>str::from_utf8</code> supplies all four UTF-8 rejections the specification
+                requires, where C++ writes them out by hand for want of such a call.</li>
+              <li><code>to_string_lossy</code> renders a file name that is not valid UTF-8, where C++
+                writes a helper that walks bytes on POSIX and UTF-16 units on Windows.</li>
+              <li>The hand-written <code>Lines</code> iterator is what lets a search stop reading at
+                the first match.</li>
+            </ul>
           </t-b>
           <t-b>
-            In other places the language decides what C++ writes out by hand. The standard UTF-8
-            check supplies every rejection the specification lists, and lossy conversion renders a
-            file name that is not valid text. Paths use forward slashes on every platform, including
-            the root path the user typed, so the same tree produces the same output everywhere.
+            The library counts the files and directories it accesses and writes the run summary when
+            the binary asks for it. It increments the file count at two call sites rather than inside
+            <code>examine</code>, the one place this implementation's shape forced a choice its
+            siblings did not face. An increment inside <code>examine</code> would miss a file whose
+            metadata cannot be read, and this implementation would count fewer files than the others
+            over the same tree.
           </t-b>
           <t-b>
-            The library also counts the files and directories it accesses and writes a one-line run
-            summary when the binary asks for it. Where it counts files is a deliberate choice that
-            keeps its totals equal to the other implementations'. The page closes with the source
-            and unit suite, and carries no prompt records of its own.
+            The page closes with the source and manifest. It carries no prompt records of its own;
+            the three audit items that reach this component sit on the Process page.
           </t-b>
         </details>
         <details>
@@ -707,7 +698,7 @@ impl&lt;'a, O: Output&gt; Dirnav&lt;'a, O&gt; {
       <a id="source"></a>
       <h3>7. &nbsp;Source</h3>
       <t-b>
-        <code>lib.rs</code> in full - 261 lines, the largest file in the project. The comments cite
+        <code>lib.rs</code> in full - 261 lines, the largest library source in the project. The comments cite
         the Rust specification's sections, which cite Spec_TextFinder.md in turn.
       </t-b>
       <h5 class="indent">Rust_Spec_driven_Dirnav/src/lib.rs</h5>

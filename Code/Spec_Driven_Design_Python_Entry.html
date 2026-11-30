@@ -126,61 +126,45 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The sink is constructed inside a <code>try</code> and then held by a <code>with</code>, and
-          splitting the two is the point.
-          <ul>
-            <li><code>with StdoutSink() as sink:</code> would put the construction inside the statement, where an <code>except</code> covering the body would also cover the body's own failures.</li>
-            <li>This is the Python counterpart of the C++ implementation's <code>std::optional</code> and of the C# split between a <code>try</code> and a <code>using</code>.</li>
-            <li>Only a return leaves the <code>with</code> statement and releases the sink, which is what flushes the buffer.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two things this implementation has that no sibling does, and one it has to give up.
-          <ul>
-            <li><code>sys.argv</code> is already decoded, so the undecodable-argument exit code the Rust implementation defines has no counterpart here.</li>
-            <li>The skip list is handed over as a <code>tuple</code>, which cannot be modified at all - stronger than C#'s <code>IReadOnlyList</code>.</li>
-            <li>Against that, <code>_SKIP_LIST</code> and <code>_add_skip_directory</code> carry a leading underscore, which is the whole of Python's access control. The specification calls that a stated weakness rather than a difference in design.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>python_textfinder_entry</code> is the binary. It parses the arguments, wires the three
-            libraries together, drives the traversal, and owns the skip list and the exit codes. It
-            performs no matching and no file I/O, and it composes none of the text it writes - the
-            command-line library supplies help, the option listing, and diagnostics, and the binary
-            decides only when to write them and where.
-          </t-b>
-          <t-b>
-            A fixed startup sequence runs from parsing through output setup, help, the option listing,
-            traversal, and the run summary. Every exit is a return from <code>main</code>, so the output
-            sink always gets released and flushes its buffer. The process exit happens in a separate
-            three-line file after <code>main</code> returns, which leaves <code>main</code> callable from
-            a test with an argument list of its own.
+            The binary performs no matching and no file I/O. The command-line library supplies the
+            help, the option listing, and the parse diagnostics, and the binary decides only when to
+            write them and to which stream. A fixed sequence of nine steps runs from parsing through
+            sink construction, help, the option listing, traversal, and the run summary.
           </t-b>
           <t-b>
             The binary builds the output sink inside a <code>try</code> and then holds it in a
-            <code>with</code> statement. Keeping the two apart lets the binary handle a failure to create
-            the sink on its own, without also catching failures from the rest of the run. The C++ and C#
-            implementations reach the same split with their own constructs.
+            <code>with</code> statement. Writing <code>with StdoutSink() as sink:</code> would let an
+            <code>except</code> covering the body also catch the body's own failures; keeping the two
+            apart lets the binary handle a failure to create the sink alone, with exit code 2. The C++
+            implementation reaches the same split with a <code>std::optional</code>, and the C#
+            implementation with a <code>try</code> split from a <code>using</code>.
           </t-b>
           <t-b>
-            A malformed search expression gets special handling. The binary writes the option listing
-            so the user sees the expression that failed, flushes it, then writes a usage diagnostic of
-            its own to stderr. It does not pass along the interpreter's error text, since that text
-            would change with the interpreter version.
+            A malformed search expression gets special handling. Unless <code>/v</code> already wrote
+            it, the binary writes the option listing so the user sees the expression that failed,
+            flushes it, then composes a usage diagnostic of its own and writes it to stderr. It does not
+            pass along the interpreter's error text, since that text would change with the interpreter
+            version.
           </t-b>
           <t-b>
             Python gives the skip list a weaker guarantee in one place and a stronger one in another.
-            A leading underscore is the only protection on the module-level list, where C# and C++ can
-            block access outright. The list goes to the traversal as a <code>tuple</code>, which no
-            caller can modify. The specification states both facts. The page also covers the exit codes,
-            stderr writes that stay safe when stderr itself is broken, how the program launches without
-            a build step, and the full source.
+            <code>_SKIP_LIST</code> and <code>_add_skip_directory</code> carry a leading underscore,
+            the whole of Python's access control, where C#'s <code>private</code> and C++'s internal
+            linkage block access outright; the specification calls that a stated weakness. The list goes
+            to the traversal as a <code>tuple</code>, which cannot be modified at all - stronger than
+            C#'s <code>IReadOnlyList</code>.
+          </t-b>
+          <t-b>
+            The interpreter decodes the command line before <code>main</code> sees it, so the
+            undecodable-argument exit code the Rust implementation defines has no counterpart here. The
+            page also covers the exit codes, stderr writes that stay safe when stderr itself is broken,
+            how the program launches without a build step, and the full source.
           </t-b>
         </details>
         <details>
@@ -190,7 +174,7 @@
 <p>Specification for the <code>python_textfinder_entry</code> binary of the Python TextFinder implementation. This document refines <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> and inherits structural decisions from <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Python_Spec_driven_TextFinder/Python_TextFinder_Structure.md" target="_blank">Python_TextFinder_Structure.md</a>.</p>
 <h3>1. Purpose</h3>
 <p><code>python_textfinder_entry</code> is the command-line entry point of the Python TextFinder. It parses the program's arguments, wires the three libraries together, and drives directory traversal. Matching and file I/O belong to <code>python_textfinder_dirnav</code> and <code>python_textfinder_output</code>; the binary performs neither.</p>
-<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes none of it. Each is a string <code>python_textfinder_cmdline</code> hands it, and the binary decides only when to write it and to which stream. Block lines and announcements it neither composes nor writes.</p>
+<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes almost none of it. The help text, the option listing, and the usage line are strings <code>python_textfinder_cmdline</code> hands it, and the binary decides only when to write them and to which stream. The exceptions are its own two diagnostics: <code>cannot initialize output</code>, and the malformed-expression diagnostic, which it assembles around <code>usage_line()</code>. Block lines and announcements it neither composes nor writes.</p>
 <h3>2. Scope</h3>
 <p>This spec covers only the binary. Switch behavior is defined in the parent <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> §4–§5. Library behavior is specified in each library's own <code>Spec_*.md</code>.</p>
 <h3>3. Responsibilities</h3>
@@ -334,9 +318,10 @@ def _add_skip_directory(name: str) -&gt; None: ...
       </t-b>
       <t-b>
         The binary does write process-level text of its own - help, the resolved option listing, and
-        startup diagnostics - but it composes none of it. Each is a string
+        startup diagnostics - but it composes almost none of it. Each is a string
         <code>python_textfinder_cmdline</code> hands it, and the binary decides only when to write it
-        and to which stream. Block lines and announcements it neither composes nor writes, including
+        and to which stream. The two exceptions are the malformed-expression diagnostic Section 4
+        covers and <code>cannot initialize output</code>, which the binary composes itself. Block lines and announcements it neither composes nor writes, including
         the error announcements about root paths it supplied itself.
       </t-b>
       <t-b>
@@ -555,7 +540,7 @@ def _add_skip_directory(name: str) -&gt; None: ...</code></pre>
         control.</strong> Nothing prevents another module from importing and calling
         <code>_add_skip_directory</code>, where the C# implementation's <code>private</code> and the
         C++ implementation's internal linkage prevent it outright. The specification records that as a
-        stated weakness of this implementation rather than a difference in design, and the rule it
+        stated weakness of this implementation, and the rule it
         rests on is that no library and no suite in this project calls either name.
       </t-b>
       <t-b>

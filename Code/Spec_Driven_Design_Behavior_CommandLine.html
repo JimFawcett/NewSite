@@ -129,62 +129,48 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Three texts are quoted in the specification, not described, so implementations cannot
-          drift apart in wording they were handed.
-          <ul>
-            <li>The 22-line help text, which is user documentation and a test fixture at once.</li>
-            <li>Seven usage diagnostics. The specification binds their shape, destination, and exit code, and leaves the wording to each language.</li>
-            <li>The nine-line resolved option listing, which appears in three cases and never ends a line in whitespace.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Several rows carry a decision the record can account for.
-          <ul>
-            <li><code>/r</code> rejects an empty argument, because the claim that an empty expression matches every line did not hold across engines.</li>
-            <li>An invalid regex is the one diagnostic that writes to stdout first - a pattern the engine rejects is a pattern whose effect the user cannot see.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            TextFinder's command line follows a few uniform rules, so a parser needs no special
-            cases. Each switch is a single case-sensitive letter after a slash or hyphen, and each
-            takes exactly one argument, so a boolean reads <code>/s true</code> rather than a bare
-            flag. Repeating a switch keeps the last value, except for the root path switch, which
-            collects every path given. Each language's specification states how its program receives
-            the arguments, since that depends on the language and platform.
+            Each language's own specification states how its program receives the arguments - the
+            type of the argument vector and the encoding it carries - since both depend on the
+            language and platform. Where two implementations differ there, they differ in which
+            command lines reach a search at all.
           </t-b>
           <t-b>
-            Every switch has a default, so any partial command line resolves to a complete option
-            set. A language specification may add switches but may not redefine the shared ones. A
-            few switches carry rules an implementation cannot choose for itself, such as how file
-            extensions are compared, and the expression switch now rejects an empty argument because
-            an earlier claim that an empty expression matches every line did not hold across regex
-            engines.
+            Two rows of the switch table carry rules an implementation cannot choose for itself. The
+            <code>/p</code> row fixes what counts as a file's extension, how an extension list is
+            normalized, and how extensions compare on each platform. The <code>/r</code> row rejects
+            an empty argument, because a review flagged an earlier draft's claim that an empty
+            expression matches every line as one that may not hold on every engine; the default
+            <code>.</code> matches every line instead.
           </t-b>
           <t-b>
-            The specification quotes two blocks of text instead of describing them: the help text and
-            the listing of resolved options. Every implementation prints them exactly. The help text
-            serves both as user documentation and as a test fixture, which is why a change to it
-            ripples into several test suites.
+            The specification quotes the help text and the resolved option listing rather than
+            describing them, so implementations cannot drift apart in wording they were handed, and
+            every implementation prints both exactly. The 22-line help text serves as user
+            documentation and as a test fixture at once, so a change to it costs test fixtures a
+            revision. The nine-line listing appears in three cases - under <code>/v true</code>, on a
+            bare command line, and ahead of an invalid-regex diagnostic - and no line of it ends in
+            whitespace.
           </t-b>
           <t-b>
-            A command line TextFinder will not act on draws a usage diagnostic on stderr and exit
-            code 1. The specification fixes which command lines draw one, their shape, and their
-            exit code, but leaves the wording to each language, though all four implementations use
-            the same words. An invalid regular expression is the one case that also writes the option
-            listing to stdout first, so the user sees the pattern the engine rejected.
+            A command line TextFinder will not act on draws one of seven usage diagnostics on stderr
+            and exit code 1. The specification binds which command lines draw one, their shape, and
+            their exit code, and supplies wording that each language may replace; all four
+            implementations use that wording unchanged. An invalid regular expression is the one
+            diagnostic that writes to stdout first: TextFinder writes the option listing so the user
+            sees the pattern the engine rejected.
           </t-b>
           <t-b>
-            The page closes on why the line between fixed and free text falls where it does. The
-            project compares implementations by diffing their stdout, so everything on stdout is fixed
-            and everything on stderr belongs to each implementation. Relaxing the stderr wording also
-            removed a claim the project could not keep, since line endings on stderr differ by
-            platform.
+            The page closes on why the line between fixed and free text falls at the stream. The
+            project compares implementations by diffing their stdout, so the specification fixes
+            stdout to the byte and leaves the wording of stderr text to each implementation. Relaxing
+            that wording also retired a claim the project could not keep, since the specification
+            leaves stderr line endings to the runtime and platform.
           </t-b>
         </details>
         <details>
@@ -308,14 +294,15 @@
         defines an extension as the file's last dot-suffix, a leading dot on the name
         notwithstanding, so <code>.gitignore</code> has extension <code>gitignore</code> and a
         dot-file is searched like any other. It also fixes normalization: each item is trimmed,
-        loses one leading dot if present, and empty items are discarded, so <code>"cpp,,rs"</code>
+        loses one leading dot if present, and is trimmed again; empty items are discarded, so <code>"cpp,,rs"</code>
         and <code>"cpp, rs"</code> name the same two extensions. And it fixes comparison as
         case-sensitive on POSIX and case-insensitive on Windows.
       </t-b>
       <t-b>
         The <code>/r</code> row rejects an empty argument. That is a rule with a history: an earlier
-        draft claimed an empty expression compiles and matches every line, and the review found the
-        claim did not hold across engines. The answer was to require the default <code>.</code>
+        draft claimed an empty expression compiles and matches every line, and the review flagged the
+        claim as one that may not hold, since <code>std::regex</code> handling of an empty pattern
+        has varied across standard-library implementations. The answer was to require the default <code>.</code>
         instead and give the empty case a diagnostic of its own.
       </t-b>
 
@@ -351,8 +338,10 @@ Run with no switches at all to list the resolved options and exit without
 searching.</code></pre>
       <t-b>
         The block does two jobs at once. It is user-facing documentation, and it is a test fixture:
-        each integration suite compares <code>/H</code> output against it and checks that every one
-        of the nine switches is listed, and the C# command-line suite asserts its line count.
+        the C# and Rust integration suites compare <code>/H</code> output against it in full and the
+        C++ and Python suites check its opening, each command-line unit suite checks that every one
+        of the nine switches is listed, and the C# and Python command-line suites assert its line
+        count.
       </t-b>
       <t-b>
         Its last sentence about output was added when &sect;3.6 was: a search now ends with a line
@@ -493,8 +482,8 @@ searching.</code></pre>
       </t-b>
       <t-b>
         The dividing line is the stream. &sect;2 states what the project specification fixes: what a
-        user sees on stdout - the blocks and announcements of &sect;3.4, the help text of &sect;5.1,
-        the listing of &sect;5.3, and the exit codes. Everything else belongs to a component
+        user sees on stdout - the blocks and announcements of &sect;3.4, the run summary of &sect;3.6,
+        the help text of &sect;5.1, the listing of &sect;5.3, and the exit codes. Everything else belongs to a component
         specification, in its own language's idiom, and the wording of anything written to stderr
         is named among those. &sect;6 scopes the consistency guarantee to match: two implementations
         given the same command line write the same bytes to stdout and return the same exit code,

@@ -6,7 +6,7 @@ Specification for the `Cpp_TextFinder_Entry` binary of the C++ TextFinder implem
 
 `Cpp_TextFinder_Entry` is the command-line entry point of the C++ TextFinder. It parses invocation arguments, wires the three libraries together, and drives directory traversal. Matching and file I/O belong to `Cpp_TextFinder_Dirnav` and `Cpp_TextFinder_Output`; the binary performs neither.
 
-The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes none of it. Each is a string `Cpp_TextFinder_Cmdline` hands it, and the binary decides only when to write it and to which stream. Match blocks and announcements it neither composes nor writes.
+The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes almost none of it. The help text, the option listing, and the usage line are strings `Cpp_TextFinder_Cmdline` hands it, and the binary decides only when to write them and to which stream. The exceptions are its own two diagnostics: `cannot initialize output`, and the malformed-expression diagnostic, which it assembles around `usageLine()`. Match blocks and announcements it neither composes nor writes.
 
 ## 2. Scope
 

@@ -124,61 +124,50 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Eleven startup steps, one more than C++ needs, and the order is the specification rather
-          than a consequence of it.
-          <ul>
-            <li>Step 1 uses <code>args_os</code>, because <code>std::env::args</code> panics on an argument that is not valid Unicode and a command line the user typed must not crash the program.</li>
-            <li>Step 3 constructs the sink first, and here it matters because the sink owns the process's only stdout handle - so the binary's own text shares one buffer with the search output.</li>
-            <li>Step 10 asks for the run summary, supplying the one fact the library cannot have: that step 9 is finished.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two places where the type system shapes the code rather than the specification.
-          <ul>
-            <li>A <code>thread_local!</code> <code>RefCell</code> holds the skip list, which recovers the one-argument signature without <code>unsafe</code> and without a lock.</li>
-            <li>Steps 8 and 9 are one <code>match</code> rather than two statements, because the sink cannot be written to directly while the <code>Dirnav</code> borrowing it exists.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            The binary, <code>rust_textfinder_entry</code>, wires the three libraries together and
-            drives the search. It does no matching and no file I/O of its own, and it composes none
-            of the text it writes. It owns three things: the skip list, the lifetime of the values
-            the libraries borrow, and the exit code. The code is barely longer than its
-            specification, because everything harder than wiring lives in a library.
+            The binary writes help, the option listing, and startup diagnostics, but composes almost
+            none of that text. The command-line library supplies the help text, the listing, and the
+            usage line, and the binary decides only when to write them and to which stream. The binary
+            composes only its own few diagnostics.
           </t-b>
           <t-b>
-            The binary runs a fixed startup sequence, and the order is part of the specification.
-            It reads arguments in a form that cannot crash on text that is not valid Unicode. It
-            creates the output sink before writing anything to stdout, so help and option listings
-            share one buffer with the search output and arrive in order. It asks the traversal
-            library for the run summary only after the last root path finishes, so a run that exits
-            early never writes one.
+            <code>main</code> runs eleven startup steps, one more than the C++ binary, and the order
+            is the specification rather than a consequence of it.
+            <ul class="tight">
+              <li>The first step reads arguments through <code>args_os</code>, because
+                <code>std::env::args</code> panics on an argument that is not valid Unicode, and a
+                command line the user typed must not crash the program.</li>
+              <li>The binary constructs the sink before any write to stdout. The sink owns the
+                process's only stdout handle, so help and the option listing share one buffer with the
+                search output and reach the stream in the order written.</li>
+              <li>The binary asks the traversal library for the run summary once, after the last root
+                path returns, supplying the one fact the library cannot have. Every early exit leaves
+                before traversal, so no such run writes a summary.</li>
+            </ul>
           </t-b>
           <t-b>
-            The type system shapes the code in two places. A thread-local <code>RefCell</code> holds
-            the skip list, which keeps the extension point at its one-argument signature with no
-            <code>unsafe</code> code and no lock. Building the traversal object and running it share
-            one <code>match</code>, because the sink cannot be written directly while traversal
-            borrows it.
+            The type system shapes the code in two places. A <code>thread_local!</code>
+            <code>RefCell</code> holds the skip list, which keeps the extension point at its
+            one-argument signature with no <code>unsafe</code> code and no lock. Constructing the
+            traversal object and running it share one <code>match</code>, because the sink cannot be
+            written to directly while the <code>Dirnav</code> borrowing it exists.
           </t-b>
           <t-b>
-            Three exit codes cover every outcome: success, a usage failure the user can correct, and
-            a failure that precedes or lies outside the command line. Every exit returns from
-            <code>main</code> rather than calling <code>process::exit</code>, so the sink drops and
-            flushes its buffer, and nothing reaches stderr before stdout is flushed. Nothing in the
-            sequence panics.
+            Three exit codes cover every outcome: success, a usage failure, and a failure that is not
+            about the command line. Every exit returns from <code>main</code> rather than calling
+            <code>process::exit</code>, so the sink drops and flushes its buffer, and nothing reaches
+            stderr before stdout is flushed. Nothing in the sequence panics.
           </t-b>
           <t-b>
             The page states its limits, including one that cuts both ways against C++: Rust accepts
             non-ASCII arguments that C++ cannot carry, and refuses POSIX paths that C++ passes
-            through as bytes. It closes with the source and manifest, and carries no prompt records
-            of its own.
+            through as bytes. It closes with the source and manifest. It carries no prompt records of
+            its own; the audit that reshaped the Entry specification sits on the Process page.
           </t-b>
         </details>
         <details>
@@ -188,7 +177,7 @@
 <p>Specification for the <code>rust_textfinder_entry</code> binary of the Rust TextFinder implementation. This document refines <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> and inherits structural decisions from <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Rust_Spec_driven_TextFinder/Rust_TextFinder_Structure.md" target="_blank">Rust_TextFinder_Structure.md</a>.</p>
 <h3>1. Purpose</h3>
 <p><code>rust_textfinder_entry</code> is the command-line entry point of the Rust TextFinder. It collects and decodes the program's arguments, parses them, wires the three libraries together, and drives directory traversal. Matching and file I/O belong to <code>rust_textfinder_dirnav</code> and <code>rust_textfinder_output</code>; the binary performs neither.</p>
-<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes none of it. Each is a string <code>rust_textfinder_cmdline</code> hands it, and the binary decides only when to write it and to which stream. Block lines and announcements it neither composes nor writes.</p>
+<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes almost none of it. The help text, the option listing, and the usage line are strings <code>rust_textfinder_cmdline</code> hands it, and the binary decides only when to write them and to which stream. The exceptions are its own three diagnostics: <code>invalid argument encoding: &lt;token&gt;</code>, <code>cannot initialize output</code>, and the malformed-expression diagnostic, which it assembles around <code>usage_line()</code>. Block lines and announcements it neither composes nor writes.</p>
 <h3>2. Scope</h3>
 <p>This spec covers only the binary. Switch behavior is defined in the parent <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> §4–§5. Library behavior is specified in each library's own <code>Spec_*.md</code>.</p>
 <h3>3. Responsibilities</h3>
@@ -311,9 +300,12 @@ fn add_skip_directory(name: &amp;str);
       </t-b>
       <t-b>
         The binary does write process-level text of its own - help, the resolved option listing, and
-        startup diagnostics - but it composes none of it. Each is a string
-        <code>rust_textfinder_cmdline</code> hands it, and the binary decides only when to write it
-        and to which stream. Block lines and announcements it neither composes nor writes.
+        startup diagnostics - but it composes almost none of it. The help text, the option listing,
+        and the usage line are strings <code>rust_textfinder_cmdline</code> hands it, and the binary
+        decides only when to write them and to which stream. The exceptions are its own three
+        diagnostics: <code>invalid argument encoding: &lt;token&gt;</code>, <code>cannot initialize
+        output</code>, and the malformed-expression diagnostic, which it assembles around
+        <code>usage_line()</code>. Block lines and announcements it neither composes nor writes.
       </t-b>
       <t-b>
         Three things it owns outright:
@@ -618,7 +610,7 @@ fn add_skip_directory(name: &amp;str);</code></pre>
       <t-b>
         Nothing in the sequence panics. No step calls <code>unwrap</code> or <code>expect</code>,
         and every failure it can meet resolves to a diagnostic and an exit code. That is a claim a
-        reader can check against the 113 lines of Section 7 rather than take on trust, which is why
+        reader can check against the 114 lines of Section 7 rather than take on trust, which is why
         the specification states it as a property of the sequence rather than as advice.
       </t-b>
 

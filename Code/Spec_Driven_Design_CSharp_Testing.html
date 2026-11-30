@@ -94,7 +94,7 @@
         href="https://github.com/JimFawcett/NewSite/tree/main/Code/Projects/Spec_driven_TextFinder/CSharp_Spec_driven_TextFinder">Spec-Driven</a>
       <div id="pagetitle" class="header">
         <h2 id="title">Spec-Driven C#: Testing</h2>
-        <h4 class="indent" id="subtitle">four suites, 172 checks, and no dotnet test</h4>
+        <h4 class="indent" id="subtitle">four suites, 174 checks, and no dotnet test</h4>
       </div>
       <div class="header" style="position:relative; padding:0.0em 0em 0.25em 0em; margin-top:0.05em; border:2px solid var(--dark);">
         <a class="repoLinks" href="Spec_Driven_Design_Introduction.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Process</a>
@@ -115,30 +115,13 @@
           three libraries, one integration suite driving the built executable.
           <ul>
             <li>
-              172 checks, each one a named claim. Comparable with the C++ page's 151 assertions and
-              not with the Rust page's 88 tests.
+              174 checks, each one a named claim. Comparable with the C++ page's 153 assertions and
+              not with the Rust page's 89 tests.
             </li>
             <li>
               Suites sort emitted lines before comparing wherever more than one directory entry is
               involved, since the specification leaves that order to the filesystem.
             </li>
-          </ul>
-        </t-b>
-        <t-b>
-          The dependency rule bars a third-party framework, which rules out the way C# is normally
-          tested.
-          <ul>
-            <li>Every test adapter arrives as a NuGet package, so <code>dotnet test</code> is unavailable and each suite is a console project returning its failure count.</li>
-            <li>Rust is the one of the three that gets a runner from its language - the same rule costs Rust nothing and costs C# a harness.</li>
-            <li>Separate projects mean a suite sees only its component's public surface, and no <code>InternalsVisibleTo</code> is used.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Every check passes, and Section 6 names four claims that are read rather than checked.
-          <ul>
-            <li>The unrenderable name - the rule that cost two implementations a code change is tested in none of the three.</li>
-            <li>The failed write, and exit code 2, neither of which a run of the executable can provoke.</li>
-            <li>The POSIX side of everything, which a .NET assembly makes most visible, the same binary taking the other branch on a second machine without being rebuilt.</li>
           </ul>
         </t-b>
       </div>
@@ -147,25 +130,26 @@
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            Three unit suites cover the three C# libraries, and one integration suite drives the
-            built executable end to end, since the binary's startup sequence, exit codes, and stream
-            routing show up only when it runs. Each check is one named assertion. Where output
-            involves several directory entries, the suites sort lines before comparing, because the
-            specification leaves entry order to the filesystem.
+            The integration suite drives the built executable because the binary's behavior is its
+            startup sequence, exit codes, and stream routing, none of which a test can exercise
+            without running it. Two of its checks read stdout as bytes and assert that no CR and no
+            byte-order mark reach it.
           </t-b>
           <t-b>
-            The project's dependency rule bars a third-party test framework, and every adapter
-            <code>dotnet test</code> uses arrives as a package. Each suite is therefore a console
-            program that runs its checks and returns the number that failed, through a small harness
-            copied into each suite so each component can be read and built alone. C++ reached the
-            same arrangement for the same reason, while Rust gets a test runner from its language and
-            pays nothing.
+            The parent's dependency rule bars a third-party test framework, which rules out the way
+            C# is normally tested. Every adapter <code>dotnet test</code> uses arrives as a NuGet
+            package, so each suite is a console program that runs its checks and returns the number
+            that failed. A small <code>Check</code> class is copied into each suite so that each
+            component can be read and built alone. C++ reached the same arrangement for the same
+            reason, while Rust gets a test runner from its language, so the same rule costs Rust
+            nothing and costs C# a harness.
           </t-b>
           <t-b>
-            Because each suite is a separate project, it sees only its component's public surface.
-            That keeps the suites testing behavior rather than internals, and every claim the
-            specifications make is observable that way, though the Output suite cannot inspect the
-            sink's private failed state.
+            Each unit suite is a separate project, so it sees only its component's public surface,
+            and no <code>InternalsVisibleTo</code> attribute widens that view. Every claim the parent
+            specification fixes for parsing, traversal, and output is observable through the public
+            API, so the suites test behavior rather than internals. The cost falls on the Output
+            suite, which cannot inspect the sink's private failed state.
           </t-b>
           <t-b>
             The runners build the solution before running any suite, so nobody tests yesterday's
@@ -173,11 +157,18 @@
             a failure rather than letting it pass by absence.
           </t-b>
           <t-b>
-            Every check passes, and the page names what the suites do not reach: the rule for file
-            names that cannot be rendered, the failed-write path, the exit code for a sink that
-            cannot be created, and the POSIX side of every platform-dependent comparison. A first run
-            that passes is also weaker evidence than it looks, since it shows only that the code
-            matches a specification the same author wrote hours earlier.
+            Every check passes, and the page names four claims the suites read rather than check.
+            <ul class="tight">
+              <li>The rule for file names that cannot be rendered, which cost two implementations a
+                code change and which the C++, Rust, and C# suites all leave untested.</li>
+              <li>The failed-write path, and exit code 2 from the binary, neither of which a run of
+                the executable can provoke.</li>
+              <li>The POSIX side of every platform-dependent comparison. A .NET assembly makes this
+                gap most visible, since the same binary would take the other branch on a second
+                machine without being rebuilt.</li>
+            </ul>
+            A first run that passes is also weaker evidence than it looks, since it shows only that
+            the code matches a specification the same author wrote hours earlier.
           </t-b>
         </details>
         <details>
@@ -225,12 +216,12 @@
         </tr>
         <tr>
           <td class="lightItem">Cmdline</td>
-          <td class="lightItem">67</td>
-          <td class="lightItem">Every default, both introducers, boolean case folding, last-occurrence-wins, <code>/P</code> accumulation, the six trimmed characters and the one not trimmed, all six parse diagnostics, the 21-line help text, and the nine listing lines</td>
+          <td class="lightItem">70</td>
+          <td class="lightItem">Every default, both introducers, boolean case folding, last-occurrence-wins, <code>/P</code> accumulation, the six trimmed characters and the one not trimmed, all six parse diagnostics, the 22-line help text, and the nine listing lines</td>
         </tr>
         <tr>
           <td class="lightItem">Dirnav</td>
-          <td class="lightItem">31</td>
+          <td class="lightItem">41</td>
           <td class="lightItem">Skip-list pruning including the root carve-out, <code>/p</code> selection with the dot-file rule, <code>/s false</code>, all four block forms, the <code>/h</code> gating, <code>cannot open</code>, LF, CRLF and bare CR splitting, BOM consumption, and the 10 MB limit at and just above the boundary</td>
         </tr>
         <tr>
@@ -245,10 +236,10 @@
         </tr>
       </table>
       <t-b>
-        172 checks in total, each one a named claim. The counts are comparable with the
-        <a target="_blank" href="Spec_Driven_Design_Cpp_Testing.html">C++ suites'</a> 151 assertions
+        174 checks in total, each one a named claim. The counts are comparable with the
+        <a target="_blank" href="Spec_Driven_Design_Cpp_Testing.html">C++ suites'</a> 153 assertions
         and not with the <a target="_blank" href="Spec_Driven_Design_Rust_Testing.html">Rust
-        suites'</a> 88 tests, since a Rust <code>#[test]</code> holds as many assertions as its
+        suites'</a> 89 tests, since a Rust <code>#[test]</code> holds as many assertions as its
         claim needs and a check here is one assertion with one name.
       </t-b>
       <t-b>
@@ -426,7 +417,9 @@
         Captured 2026-09-16 from <code>run_unit_tests.bat</code>. Each suite names every check,
         prints its count, and ends with the line its own <code>Main</code> writes. The check names
         are the specification restated as claims, which is what makes a passing run readable as
-        coverage rather than only as a number.
+        coverage rather than only as a number. The capture predates the second trim of
+        Spec_TextFinder.md &sect;5, which added two Cmdline checks, so it shows 68 where the suite
+        now runs 70.
       </t-b>
 <pre><code class="language-text">=== starting unit suite: CSharp_TextFinder_Cmdline_UnitTest
 CSharp_TextFinder_Cmdline unit tests
@@ -568,7 +561,7 @@ PASS
 
 0 unit suite(s) failed</code></pre>
       <t-b>
-        Four groups of the 67 Cmdline names carry the C#-specific decisions rather than the parent
+        Four groups of the 68 Cmdline names carry the C#-specific decisions rather than the parent
         specification's rules. <code>the first element is a switch, not a program name</code> and
         <code>a program name in args[0] is refused, since Main's array carries none</code> are the
         index-0 scan asserted from both sides. <code>the six characters &sect;5 names are
@@ -594,11 +587,11 @@ PASS
         applied to the one part of a path that is not an entry name.
       </t-b>
       <t-b>
-        Twelve of its 41 checks cover the run summary of &sect;3.6, and they read as that section's
+        Ten of its 41 checks cover the run summary of &sect;3.6, and they read as that section's
         exclusion list turned into claims: <code>a file the /p list excluded is not counted</code>,
         <code>a pruned directory and its files are counted once the list no longer prunes it</code>,
         <code>under /s false no subdirectory is counted</code>,
-        <code>a root that cannot be opened is counted as neither</code>. Two of the twelve test
+        <code>a root that cannot be opened is counted as neither</code>. Two of the ten test
         properties no other check could reach - that the counts are of the whole run rather than of
         one root, and that an entry reached under two roots counts once for each - by driving one
         navigator over two roots the way the binary does. And

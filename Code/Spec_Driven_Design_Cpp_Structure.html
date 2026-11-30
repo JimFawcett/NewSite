@@ -124,54 +124,51 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The document declares one interface, the seam between traversal and the sink, and that
-          declaration is why it binds code at all.
-          <ul>
-            <li>An abstract <code>Output</code> base class, bound through a template parameter rather than a base-class pointer.</li>
-            <li>Both mechanisms are present at once - a concept constraint makes the base class the requirement, the template parameter makes the call direct.</li>
-            <li>The rejected alternative, a type-erased wrapper, is recorded as viable and not adopted rather than forgotten.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          C++23 modules throughout, with <code>import std;</code> in every component.
-          <ul>
-            <li>The structure document holds the language level and toolchain floors once, after a trimming pass found them in four places.</li>
-            <li>The CMake <code>import std</code> opt-in is the fragile part of the build, and the source says so.</li>
-            <li>Modules produced the build's one real failure - helpers a class template calls need module linkage, not internal linkage.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>Cpp_TextFinder_Structure.md</code> divides the C++ implementation into three
-            library modules - Cmdline, Dirnav, and Output - and one binary, Entry, that wires them
-            together and owns the list of directories to skip. The constitution names structure
-            documents as authoritative for code, so this one can declare an interface rather than
-            only describe a layout.
+            Constitution rule 1 names structure documents, alongside specifications, as
+            authoritative for code. That lets this document declare an interface rather than only
+            describe a layout.
           </t-b>
           <t-b>
-            The libraries form a chain rather than a star. Dirnav uses the parsed commands from
-            Cmdline, and Output derives from a base class that Dirnav defines. Only the binary
-            imports Output, and it supplies the concrete sink to Dirnav. That direction lets
-            Dirnav's tests substitute a recording sink for the real one.
+            In the chain, Dirnav imports Cmdline for the parsed commands, and Output imports Dirnav
+            for the base class it derives from. Only the binary imports Output, and it supplies the
+            concrete sink to Dirnav as a template argument. The document stated no inter-library
+            dependencies until the cross-document review flagged the omission.
           </t-b>
           <t-b>
-            The one interface the document declares is the seam between traversal and the sink: an
-            abstract <code>Output</code> base class. Dirnav binds to it through a template
-            parameter constrained to that base class, so the base class states the requirement and
-            the template makes the call direct. The document also records the rejected alternative,
-            a type-erased wrapper, so a later reader knows the choice was a choice.
+            The one interface the document declares is the seam between traversal and the sink.
+            <ul class="tight">
+              <li>An abstract <code>Output</code> base class, which Dirnav binds through a template
+                parameter rather than a base-class pointer.</li>
+              <li>A concept constraint on that parameter makes the base class the requirement, and
+                the template parameter makes the call direct.</li>
+              <li>The document records the rejected alternative, a type-erased wrapper, as viable and
+                not adopted, so a later reader knows the choice was a choice.</li>
+            </ul>
           </t-b>
           <t-b>
-            The libraries are C++23 modules that use <code>import std;</code>, built with CMake.
-            The structure document holds the language level and toolchain minimums in one place.
-            The CMake opt-in for <code>import std;</code> is the fragile part of the build, and
-            modules caused the build's only real failure: helpers that a class template calls need
-            module linkage, not internal linkage.
+            Later decisions settled the details of that declaration. The structure review turned a
+            first-draft <code>std::String&amp;</code> into <code>const std::string&amp;</code>, and
+            the parameter name <code>match_str</code> became <code>text</code> once the Output
+            specification showed that announcements flow through the same function.
+          </t-b>
+          <t-b>
+            The three libraries are C++23 modules, and every component, the binary included, uses
+            <code>import std;</code>.
+            <ul class="tight">
+              <li>A trimming pass found the language level and toolchain floors repeated in three
+                component specifications and left them in the structure document alone.</li>
+              <li>The CMake opt-in for <code>import std;</code> is the fragile part of the build: its
+                value is a version-specific token, and a CMake release that withdraws it will need
+                that line updated.</li>
+              <li>Modules caused the build's only real failure: helpers that a class template calls
+                need module linkage, not internal linkage.</li>
+            </ul>
           </t-b>
           <t-b>
             The page closes with the structure document, the top-level build file, and the two

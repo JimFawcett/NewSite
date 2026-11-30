@@ -124,63 +124,53 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          Nine startup steps, two fewer than Rust needs, and the differences are all the runtime's
-          doing.
-          <ul>
-            <li>There is no argument-decoding step at all, the runtime handing <code>Main</code> a decoded <code>string[]</code> - so this binary has nothing to decode and no failure to report.</li>
-            <li>Step 4 tests <code>args.Length == 0</code> where the siblings test 1, since this vector does not carry the executable name.</li>
-            <li>The skip list is a <code>List&lt;string&gt;</code> in a static field, where Rust needs two constructs to reach the same place.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          The flush is the one guarantee this language does not supply.
-          <ul>
-            <li>No destructor runs at scope exit and a finalizer is not a substitute, so the sink is held by a <code>using</code> statement and the guarantee lives in the caller.</li>
-            <li>The construction sits in its own <code>try</code> outside that statement, because a <code>using</code> declaration would put the one thing that can fail beyond the reach of a <code>catch</code>.</li>
-            <li>Every stderr write uses <code>Console.Error.Write</code> with an explicit <code>\n</code>, never <code>WriteLine</code>.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>CSharp_TextFinder_Entry</code> is the binary. It parses the command line through
-            the Cmdline library, wires the three libraries together, and drives the search, but it
-            performs no matching and no file I/O of its own. It owns three things: the skip list, the
-            sink's disposal, and the exit code. The code is about as long as its specification,
-            because everything harder than wiring lives in a library.
-          </t-b>
-          <t-b>
-            The specification fixes the order of the startup sequence, and the order carries meaning.
+            The specification fixes the order of nine startup steps, and the order carries meaning.
             The binary builds the sink before anything writes to stdout, so help text, the option
             listing, and search output share one buffer and arrive in order. Every early exit - help,
             a bare command line, a parse failure, a bad pattern - leaves before traversal, so none of
-            them prints the run summary. For a bad regular expression the binary flushes the option
-            listing first, so the user sees the pattern that failed ahead of the diagnostic that
-            explains it.
+            them prints the run summary. For a bad regular expression the binary writes and flushes
+            the option listing first, so the user sees the pattern that failed ahead of the
+            diagnostic that explains it.
           </t-b>
           <t-b>
-            The runtime removes work the siblings must do. It hands <code>Main</code> an argument
-            array already decoded and without the program name, so the binary has no decoding step,
-            no encoding limit, and no decoding failure to report. The skip list is a plain list in a
-            static field, private to the binary, and a build extends it only by adding calls to the
-            source.
+            The sequence runs two steps shorter than the Rust binary's, and C# removes work the
+            siblings must do.
+            <ul class="tight">
+              <li>The runtime hands <code>Main</code> an argument array already decoded, so the
+                binary has no decoding step, no encoding limit, and no decoding failure to report.</li>
+              <li>The array omits the executable name, so the bare-command-line test checks
+                <code>args.Length == 0</code> where C++ and Rust test for a length of 1.</li>
+              <li>The skip list is a <code>List&lt;string&gt;</code> in a private static field,
+                where Rust needs a <code>RefCell</code> and a <code>thread_local!</code> to reach the
+                same place. A build extends it only by adding calls to the source.</li>
+            </ul>
           </t-b>
           <t-b>
-            Three exit codes separate completed work, usage failures including a malformed pattern,
-            and failure to create the output sink. Error messages adopt the wording the parent
-            specification supplies, so stderr stays comparable across implementations.
+            Three exit codes separate success, usage failures including a malformed pattern, and
+            failure to construct the output sink. The usage diagnostics adopt the parent
+            specification's reason lines unchanged, so stderr stays comparable with the C++ and Rust
+            binaries. The C# specification fixes the one message the parent does not supply,
+            <code>cannot initialize output</code>.
           </t-b>
           <t-b>
-            Every exit is a return from <code>Main</code>, never a call to
-            <code>Environment.Exit</code>. C# has no destructor to flush the output buffer at scope
-            exit, and a finalizer may never run, so the sink lives in a <code>using</code> statement
-            and only a return disposes it. Sink construction sits in its own <code>try</code> ahead
-            of that statement, because a <code>using</code> declaration would put the one operation
-            that can fail beyond the reach of a handler.
+            The flush is the one guarantee the language does not supply. C# has no destructor that
+            runs at scope exit, and a finalizer may never run, so the sink lives in a
+            <code>using</code> statement and the guarantee moves to the caller. Every exit is a
+            return from <code>Main</code>, never a call to <code>Environment.Exit</code>, because only
+            a return disposes the sink. Sink construction sits in its own <code>try</code> ahead of
+            that statement, because a <code>using</code> declaration would put the one operation that
+            can fail beyond the reach of a <code>catch</code>.
+          </t-b>
+          <t-b>
+            Every stderr write uses <code>Console.Error.Write</code> with an explicit
+            <code>\n</code> rather than <code>WriteLine</code>, which makes stderr identical on both
+            platforms. The page reproduces the specification and <code>Program.cs</code> in full.
           </t-b>
         </details>
         <details>
@@ -190,7 +180,7 @@
 <p>Specification for the <code>CSharp_TextFinder_Entry</code> binary of the C# TextFinder implementation. This document refines <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> and inherits structural decisions from <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/CSharp_Spec_driven_TextFinder/CSharp_TextFinder_Structure.md" target="_blank">CSharp_TextFinder_Structure.md</a>.</p>
 <h3>1. Purpose</h3>
 <p><code>CSharp_TextFinder_Entry</code> is the command-line entry point of the C# TextFinder. It parses the program's arguments, wires the three libraries together, and drives directory traversal. Matching and file I/O belong to <code>CSharp_TextFinder_Dirnav</code> and <code>CSharp_TextFinder_Output</code>; the binary performs neither.</p>
-<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes none of it. Each is a string <code>CSharp_TextFinder_Cmdline</code> hands it, and the binary decides only when to write it and to which stream. Block lines and announcements it neither composes nor writes.</p>
+<p>The binary does write process-level text of its own — help, the resolved option listing, and startup diagnostics — but it composes almost none of it. The help text, the option listing, and the usage line are strings <code>CSharp_TextFinder_Cmdline</code> hands it, and the binary decides only when to write them and to which stream. The exceptions are its own two diagnostics: <code>cannot initialize output</code>, and the malformed-expression diagnostic, which it assembles around <code>UsageLine()</code>. Block lines and announcements it neither composes nor writes.</p>
 <h3>2. Scope</h3>
 <p>This spec covers only the binary. Switch behavior is defined in the parent <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> §4–§5. Library behavior is specified in each library's own <code>Spec_*.md</code>.</p>
 <h3>3. Responsibilities</h3>
@@ -326,9 +316,11 @@ private static void AddSkipDirectory(string name);
       </t-b>
       <t-b>
         The binary does write process-level text of its own - help, the resolved option listing, and
-        startup diagnostics - but it composes none of it. Each is a string
-        <code>CSharp_TextFinder_Cmdline</code> hands it, and the binary decides only when to write
-        it and to which stream. Block lines and announcements it neither composes nor writes.
+        startup diagnostics - but it composes almost none of it. The help text, the option listing,
+        and the usage line are strings <code>CSharp_TextFinder_Cmdline</code> hands it, and the
+        binary decides only when to write them and to which stream. The exceptions are its own two
+        diagnostics: <code>cannot initialize output</code>, and the malformed-expression
+        diagnostic, which it assembles around <code>UsageLine()</code>. Block lines and announcements it neither composes nor writes.
       </t-b>
       <t-b>
         Three things it owns outright:

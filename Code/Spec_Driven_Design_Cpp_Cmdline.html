@@ -128,59 +128,44 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The struct's initializers are the sole authority in code for the nine defaults.
-          <ul>
-            <li>A default-constructed <code>ProgramCommands</code> equals the result of parsing an empty command line, which makes the bare-command-line case a one-liner.</li>
-            <li>That single authority was won by deleting two others - a duplicate table and a help block that moved up to bind four languages instead of one.</li>
-            <li>"Sole authority <em>in code</em>" is load-bearing. The project spec remains the authority overall, and a disagreement is a defect in this file.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Four parsing rules, and several carry a decision the record accounts for.
-          <ul>
-            <li>Rule 1 partitions the first two diagnostics rather than letting them overlap, so <code>/ss</code> and a bare <code>/</code> each have one answer.</li>
-            <li><code>/P</code> clears its default on first occurrence using one bit of state, because inferring it would fail on <code>-P .</code>.</li>
-            <li>Extension normalization retains duplicates - an earlier dedup ran before the dot-strip, and dropping it entirely was simpler than reordering it.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>Cpp_TextFinder_Cmdline</code> turns the command line into a struct of settings
-            that the other components read. It is the only place in the C++ implementation that
-            knows switch letters, argument syntax, and defaults. It opens no stream and touches no
-            filesystem, so its tests check rendered text as plain strings.
+            The struct's member initializers are the sole authority in code for the nine defaults. A
+            default-constructed <code>ProgramCommands</code> equals the result of parsing an empty
+            command line, which reduces the binary's bare-command-line case to one line. The words
+            "in code" carry weight: the project specification remains the authority overall, and a
+            disagreement between the two is a defect in this library.
           </t-b>
           <t-b>
-            The module exports its functions at global scope, because a module name is not a
-            namespace; an earlier draft that qualified the calls would not have compiled. The parse
-            function returns either the settings or the complete diagnostic text, since the binary
-            needs both the failure signal and the message to write.
+            That single authority came from deleting two others. A review found the switch table in
+            four places and the <code>/P</code> accumulation rule stated five times. The C++ table
+            went, and the verbatim help block moved up to the project specification, where it binds
+            all four languages instead of one.
           </t-b>
           <t-b>
-            The struct's member initializers hold the defaults, and they are the only place in the
-            code that does. A default-constructed struct matches an empty command line, which makes
-            the bare command line trivial to handle. That single source came from deleting
-            duplicates: a repeated table went away, and the help text moved up to the project
-            specification so it binds all four languages. The project specification still governs
-            overall.
-          </t-b>
-          <t-b>
-            The parser reads switches left to right, stops at the first error, and never checks
-            whether paths exist. Several of its rules record a decision rather than an obvious
-            reading. The specification separates two error cases that once overlapped, so every
-            malformed token has one answer. The first root path given replaces the default rather
-            than adding to it. The extension list keeps duplicates, because dropping deduplication
-            proved simpler than fixing its order.
+            The parser reads switches left to right, stops at the first violation, and never checks
+            whether paths exist. Several of its rules carry a decision the record accounts for.
+            <ul class="tight">
+              <li>The specification partitions the first two diagnostics, which once overlapped, so
+                <code>/ss</code> and a bare <code>/</code> each have one answer.</li>
+              <li>The first <code>/P</code> clears the default root path. The code tracks that with
+                one bit of state rather than inferring it from the vector, because a typed
+                <code>-P .</code> matches the default by value.</li>
+              <li>Extension normalization keeps duplicates. An earlier version deduplicated before
+                stripping the leading dot; a review moved that step after the strip, and a later
+                trimming pass dropped it, since duplicates do no harm to the membership test.</li>
+            </ul>
           </t-b>
           <t-b>
             The library renders the help text, the usage line, and the option listing, but writes
-            none of them. The page closes with the source and the two conversations that produced
-            the specification.
+            none of them. Its specification owns the wording of the six reason lines
+            <code>parse</code> produces, while the project specification binds the shape of a usage
+            diagnostic. The page closes with the source and the two conversations that produced the
+            specification.
           </t-b>
         </details>
         <details>
@@ -189,7 +174,7 @@
 <h2>Spec_Cpp_TextFinder_Cmdline — Command-Line Library Specification</h2>
 <p>Specification for the <code>Cpp_TextFinder_Cmdline</code> library of the C++ TextFinder implementation. This document is the C++ binding of <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> §4–§5, which remain the authority for switch syntax, meanings, and defaults; it inherits structural decisions from <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Cpp_Spec_driven_TextFinder/Cpp_TextFinder_Structure.md" target="_blank">Cpp_TextFinder_Structure.md</a>. Its consumer is <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Cpp_Spec_driven_TextFinder/Cpp_Spec_driven_TextFinder_Entry/Spec_Cpp_TextFinder_Entry.md" target="_blank">Spec_Cpp_TextFinder_Entry.md</a>.</p>
 <h3>1. Purpose</h3>
-<p><code>Cpp_TextFinder_Cmdline</code> converts <code>argc</code>/<code>argv</code> into a program-command <code>struct</code> that controls the behavior of <code>Cpp_TextFinder_Dirnav</code> and <code>Cpp_TextFinder_Output</code>. It is the single place in the C++ implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.</p>
+<p><code>Cpp_TextFinder_Cmdline</code> converts <code>argc</code>/<code>argv</code> into a program-command <code>struct</code> that controls the behavior of <code>Cpp_TextFinder_Dirnav</code>; <code>Cpp_TextFinder_Output</code> takes no configuration from it. It is the single place in the C++ implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.</p>
 <h3>2. Scope</h3>
 <p>This spec covers only the library. Consumption of the parsed result — instantiation order, exit codes, which stream receives a diagnostic — is specified in Spec_Cpp_TextFinder_Entry.md.</p>
 <h3>3. Responsibilities</h3>
@@ -293,7 +278,8 @@ export std::string optionsText(const ProgramCommands&amp; commands);
       <h3>1. &nbsp;Public Interface</h3>
       <t-b>
         <code>Cpp_TextFinder_Cmdline</code> converts <code>argc</code>/<code>argv</code> into a
-        struct that controls the other two libraries. It is the single place in the C++
+        struct that controls <code>Cpp_TextFinder_Dirnav</code>; <code>Cpp_TextFinder_Output</code>
+        takes no configuration from it. It is the single place in the C++
         implementation where switch letters, argument syntax, and defaults are known, and it
         performs no traversal, no matching, no file I/O, and no stream writing.
       </t-b>

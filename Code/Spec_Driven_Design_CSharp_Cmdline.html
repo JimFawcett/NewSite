@@ -129,62 +129,52 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The property initializers are the sole authority in code for the nine defaults.
-          <ul>
-            <li>Four properties carry no initializer, and the specification says the omission is deliberate - writing <code>= false</code> would suggest a value was chosen where the other five show that it was.</li>
-            <li>A <code>record</code> was available and is not used, since value equality would give a reader an <code>Equals</code> they might mistake for a specification claim.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Several framework methods are rejected by name, each because it looks made for the job
-          and implements a different rule.
-          <ul>
-            <li><code>bool.TryParse</code> trims and accepts values the specification does not, so <code>-s " true "</code> would be accepted.</li>
-            <li><code>string.Trim()</code> trims too much and <code>TrimStart('.')</code> strips every leading dot where the rule strips one.</li>
-            <li>Every comparison is ordinal, because under a Turkish culture the fold of <code>I</code> and <code>i</code> would make <code>/h</code> and <code>/H</code> depend on the machine's locale.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>CSharp_TextFinder_Cmdline</code> turns an argument array into the option set that
-            controls the other two libraries. It is the only place in the C# implementation that
-            knows switch letters, argument syntax, and defaults, and it touches no stream and no
-            filesystem.
+            The library touches no stream and no filesystem. It reports every command-line error
+            through a returned diagnostic string rather than an exception, and it renders the help
+            text, the usage line, and the resolved option listing for the binary to write.
           </t-b>
           <t-b>
-            The library exports one data class and one static class of methods, since C# has no free
-            functions. Parsing follows the <code>Try</code> pattern rather than returning a result or
-            throwing, because a malformed command line is an ordinary outcome of user input and the
-            base class library has no result type. Nullability attributes let a caller use either
-            output without a null check.
+            The property initializers are the sole authority in code for the nine defaults, and a new
+            <code>ProgramCommands</code> equals the result of parsing an empty array because
+            <code>TryParse</code> starts from one. Four properties carry no initializer, and the
+            specification states that the omission is deliberate: writing <code>= false</code> would
+            suggest a value was chosen where the other five initializers show that it was. The design
+            avoids a <code>record</code>, because its value equality would give a reader an
+            <code>Equals</code> to mistake for a specification claim. The parent specification
+            remains the authority overall, and the unit suite checks each default against it rather
+            than against the code.
           </t-b>
           <t-b>
-            Property initializers hold the defaults in code, so a new option object equals the result
-            of parsing an empty command line. The parent specification remains the authority overall,
-            and the unit suite checks each default against it rather than against the code.
-            Properties whose default is <code>false</code> carry no initializer on purpose, and the
-            design avoids a record type because its value equality would suggest a claim the
-            specification does not make.
+            The parser scans from index 0, since the C# argument array carries no program name, and
+            stops at the first violation with a complete usage diagnostic. The specification rejects
+            several framework methods by name, each because it looks made for the job and implements a
+            different rule.
+            <ul class="tight">
+              <li><code>bool.TryParse</code> trims and accepts values the specification does not, so
+                <code>-s " true "</code> would be accepted.</li>
+              <li><code>string.Trim()</code> trims every character the framework counts as
+                whitespace, not only the six the parent specification names, and
+                <code>TrimStart('.')</code> strips every leading dot where the rule strips one.</li>
+              <li><code>bool.ToString()</code> returns <code>True</code> and <code>False</code>,
+                which the option listing forbids.</li>
+            </ul>
           </t-b>
           <t-b>
-            The parser scans from the first element, since the C# argument array carries no program
-            name, and stops at the first violation with a complete usage diagnostic. Several
-            framework methods look made for the job and implement a slightly different rule, so the
-            specification rejects them by name - the built-in boolean parse accepts padded values,
-            and the standard trims remove too much. Every comparison is ordinal, so switch handling
-            never depends on the machine's culture.
+            Every comparison is ordinal, because under a Turkish culture a culture-sensitive fold of
+            <code>I</code> and <code>i</code> would make the distinction between <code>/h</code> and
+            <code>/H</code> depend on the machine's locale.
           </t-b>
           <t-b>
-            The library also renders the help text, the usage line, and the resolved option listing,
-            and writes none of them. It builds the help text from an array of lines joined with LF
-            rather than from a raw string literal, so the output does not depend on the line endings
-            of the source file. That change came from writing the code, which showed that the
-            original design gave the terminator rule no mechanism.
+            The help text is an array of lines joined with LF rather than a raw string literal, so the
+            output does not depend on the line endings of the source file. That change came from
+            writing the code, which showed that a raw literal left the terminator rule with no
+            mechanism.
           </t-b>
         </details>
         <details>
@@ -312,7 +302,8 @@ public static class CommandLine
       <h3>1. &nbsp;Public Interface</h3>
       <t-b>
         <code>CSharp_TextFinder_Cmdline</code> converts an argument array into an object that
-        controls the other two libraries. It is the single place in the C# implementation where
+        controls <code>CSharp_TextFinder_Dirnav</code>; <code>CSharp_TextFinder_Output</code> takes
+        no configuration from it. It is the single place in the C# implementation where
         switch letters, argument syntax, and defaults are known, and it performs no traversal, no
         matching, no file I/O, and no stream writing.
       </t-b>
@@ -368,7 +359,7 @@ public static class CommandLine
       </t-b>
       <t-b>
         <code>TryParse</code> takes <code>string[]</code> rather than reading the arguments itself,
-        so the unit suite hands it hand-built arrays and 67 checks run without spawning a process.
+        so the unit suite hands it hand-built arrays and 70 checks run without spawning a process.
       </t-b>
       <t-b>
         <code>ProgramCommands</code> has no invariants: every property combination the parser can
@@ -507,8 +498,8 @@ public static class CommandLine
       <t-b>
         The <code>/p</code> argument arrives as one token, the shell having already removed the
         quotes. Normalization implements the <code>/p</code> rules of Spec_TextFinder.md &sect;5:
-        split on commas, trim each item, strip one leading <code>.</code> if present, discard empty
-        items, and preserve the order of the survivors. <code>" .cs , , txt "</code> therefore
+        split on commas, trim each item, strip one leading <code>.</code> if present, trim it again,
+        discard empty items, and preserve the order of the survivors. <code>" .cs , , txt "</code> therefore
         normalizes to <code>cs, txt</code>.
       </t-b>
       <t-b>
@@ -623,7 +614,7 @@ public static class CommandLine
       <a id="source"></a>
       <h3>6. &nbsp;Source</h3>
       <t-b>
-        <code>ProgramCommands.cs</code> and <code>CommandLine.cs</code> in full, 20 lines and 242.
+        <code>ProgramCommands.cs</code> and <code>CommandLine.cs</code> in full, 20 lines and 246.
         The comments cite the C# specification, which cites Spec_TextFinder.md in turn.
       </t-b>
       <h5 class="indent">src/ProgramCommands.cs</h5>
@@ -873,7 +864,7 @@ public static class CommandLine
     private static string Diagnostic(string reason) =&gt; reason + "\n" + UsageLine();
 
     // §7: split on commas, trim the six named characters, strip one leading dot,
-    // discard empties, keep order and duplicates.
+    // trim again, discard empties, keep order and duplicates.
     private static List&lt;string&gt; NormalizeExtensions(string argument)
     {
         var items = new List&lt;string&gt;();
@@ -884,6 +875,9 @@ public static class CommandLine
 
             // §7: TrimStart('.') would strip every leading dot, where §5 strips one.
             if (item.Length &gt; 0 &amp;&amp; item[0] == '.') item = item[1..];
+
+            // §7: the strip can expose whitespace the first trim could not reach, as in ". cs"
+            item = item.Trim(Trimmed);
 
             if (item.Length &gt; 0) items.Add(item);
         }

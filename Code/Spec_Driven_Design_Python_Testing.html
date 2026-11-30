@@ -127,36 +127,16 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The suites are held to properties, not to a transcript, and several exist because a reading
-          of the specification could be wrong in a way nothing else would catch.
-          <ul>
-            <li>LF-only stdout asserted at the byte level through a pipe on Windows, before any decoding.</li>
-            <li>The eight terminators <code>str.splitlines()</code> would wrongly split on, one check each.</li>
-            <li>A file at 10,485,760 bytes searched and one at 10,485,761 announced.</li>
-            <li>Every source file parsed with <code>ast.parse(..., feature_version=(3, 10))</code>, which holds the interpreter floor for syntax rather than asserting it.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two things were verified by running rather than by reading, and both are worth more than the
-          checks they produced.
-          <ul>
-            <li>&sect;6.2's never-built rule: the Output suite was renamed away, the runner reported <code>output - suite not present</code> and exited 1 rather than passing by absence, then the suite was restored.</li>
-            <li>The fixture bites: one expected file was corrupted, the integration suite failed and named the case, then the file was restored.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            The Python implementation has a unit suite beside each of its three libraries and an
-            integration suite that runs the assembled program as a subprocess. All four use
-            <code>unittest</code> from the standard library, so the project's rule against third-party
-            test frameworks costs nothing here. Each suite reports how many checks failed, and a runner
-            sums those counts. With no build step, each runner sets the import path and compiles the
-            sources first to surface syntax errors.
+            A unit suite sits beside each of the three libraries, and the integration suite runs the
+            assembled program as a subprocess, the only way to observe the exit codes and the bytes on
+            each stream. Each suite exits with the number of checks that failed, and a runner counts as
+            failed every suite that exits nonzero or whose script is missing.
           </t-b>
           <t-b>
             The integration suite also drives a shared fixture: a small committed tree, a list of
@@ -164,30 +144,34 @@
             catches a difference but not a misreading they share, and the fixture gives them something
             fixed to agree with. The page states its limit plainly - the expected output was captured
             from this implementation and then reviewed, not derived independently, and the
-            specification wins if the two ever disagree. The other three implementations do not use it
-            yet.
+            specification wins if the two ever disagree. The other three implementations do not drive
+            it yet.
           </t-b>
           <t-b>
-            The suites check properties rather than a transcript, and many checks exist because a
-            plausible misreading would otherwise go unnoticed:
-          </t-b>
-          <t-b>
+            The suites hold the program to properties rather than to a transcript, and several checks
+            exist because a reading of the specification could be wrong in a way nothing else would
+            catch:
             <ul class="tight">
-              <li>stdout carries LF line endings, checked as raw bytes through a pipe on Windows</li>
-              <li>characters that Python's default line splitter treats as line breaks do not split lines</li>
-              <li>the file size limit holds on both sides of the boundary</li>
-              <li>every source file parses at the declared minimum Python version</li>
-              <li>no path through the program ends in a traceback</li>
+              <li>stdout carries LF only, checked as raw bytes through a pipe on Windows, before any
+                decoding</li>
+              <li>none of the eight terminators <code>str.splitlines()</code> would wrongly split on
+                ends a line, one check each</li>
+              <li>a file of 10,485,760 bytes is searched and one of 10,485,761 is announced</li>
+              <li>every source file parses under <code>ast.parse(..., feature_version=(3, 10))</code>,
+                which holds the interpreter floor for syntax rather than asserting it</li>
+              <li>none of six command lines ends in a traceback</li>
             </ul>
           </t-b>
           <t-b>
-            Two properties of the harness were confirmed by breaking something on purpose. Removing a
-            suite made the runner fail rather than pass by absence, and corrupting one expected file made
-            the fixture check fail and name the case.
+            Two properties of the harness were confirmed by breaking something on purpose. With the
+            Output suite renamed away, the unit runner reported <code>output - suite not present</code>
+            and exited 1 rather than passing by absence. With one expected file corrupted, the
+            integration suite failed and named the case. Both were then restored.
           </t-b>
           <t-b>
             The page closes with how to run the suites and what they do not cover: very deep trees,
-            symbolic links, some unrenderable names, and the build-time skip-list extension. Each gap
+            symbolic links, unrenderable names in directory entries, and the build-time skip-list
+            extension. Each gap
             comes from the platform or the design, and the page names it so a passing run does not get
             mistaken for full coverage.
           </t-b>
@@ -274,8 +258,9 @@
       <t-b>
         <code>exit=False</code> keeps <code>unittest.main</code> from calling
         <code>sys.exit</code> with a status of its own, so the script reports the number of failures
-        rather than a boolean. A runner that summed booleans could not tell one broken suite from
-        twenty broken checks.
+        rather than a boolean. The runner echoes that count beside each suite's name, but it tallies
+        suites rather than checks: any nonzero status marks a suite failed, so its own total cannot
+        tell one broken check from twenty.
       </t-b>
       <t-b>
         Three runners drive them - <code>run_unit_tests.bat</code>,

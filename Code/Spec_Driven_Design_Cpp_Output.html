@@ -125,58 +125,37 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          The constructor exists to do one thing: put stdout into binary mode on Windows.
-          <ul>
-            <li>Without it the same tree yields byte-different output on Windows and POSIX, limiting the cross-implementation comparison to one platform.</li>
-            <li>Failing to set the mode throws, which is the failure the binary already handles with exit code 2 - so a constructor that had no work also had no way to fail.</li>
-            <li>The rule has since moved up to the project specification, promoted on the C# case rather than the C++ one.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two behaviors follow from the sink absorbing failure and deferring its flush.
-          <ul>
-            <li>A failed write flushes, writes one <code>output failed</code> notice, and discards everything after - one notice, not one per line, and no caller ever learns of it.</li>
-            <li>Nothing is flushed per line, so stdout must be flushed before any write to stderr or a diagnostic overtakes the lines it explains.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>Cpp_TextFinder_Output</code> is the sink. It receives fully formed strings from
-            Dirnav, writes each to stdout as one line, and adds only the LF terminator. It does not
-            know what kind of line it writes and applies none of the formatting switches; Dirnav
-            settles all of that first.
+            Removing the configuration left a constructor with no work and no way to fail, while the
+            Entry specification already handled a construction failure with exit code 2. The
+            constructor now does one job: on Windows it puts stdout into binary mode, so an LF
+            reaches the stream unchanged instead of becoming CRLF. If setting the mode fails, the
+            constructor throws, and the binary reports that failure with exit code 2.
           </t-b>
           <t-b>
-            The sink takes no configuration. An earlier design passed it formatting information,
-            but by the time this specification was written Dirnav held all the formatting. That
-            left a constructor with no work, which also could not fail, though the binary already
-            expected to handle a construction failure.
+            Without binary mode, the same tree would produce different bytes on Windows and POSIX,
+            and the comparison between implementations would work on one platform only. The rule
+            lived in the C++ Output specification alone at first. The cross-document review moved it
+            into the project specification on the strength of the C# case, where
+            <code>Console.WriteLine</code> would emit CRLF on Windows.
           </t-b>
           <t-b>
-            The constructor now does one job: on Windows it puts stdout into binary mode, so an LF
-            reaches the stream unchanged instead of becoming CRLF. Without that, the same tree would
-            produce different bytes on Windows and POSIX, and the comparison between implementations
-            would only work on one platform. If setting the mode fails, the constructor throws, and
-            the binary reports the failure. The project specification later adopted the rule for
-            every language.
+            The sink absorbs write failures. On the first failed write it flushes what it can, writes
+            one <code>output failed</code> notice to stderr, and discards everything after - one
+            notice, not one per line. No caller learns of the failure, and the exit code does not
+            change, because the exit code reports whether the program could do what it was asked,
+            not whether anyone received the output.
           </t-b>
           <t-b>
-            The sink absorbs write failures. On the first failed write it flushes what it can,
-            writes one <code>output failed</code> notice to stderr, and discards everything after.
-            No caller learns of the failure, and the exit code does not change, because the exit
-            code reports whether the program could do what it was asked, not whether anyone
-            received the output.
-          </t-b>
-          <t-b>
-            The sink does not flush per line; it flushes once, on destruction. Because stderr writes
-            immediately, stdout must be flushed before any write to stderr, or a diagnostic would
-            arrive ahead of the lines it explains. The page closes with the source and the prompt
-            records.
+            The sink does not flush per line; it flushes once, on destruction. Because
+            <code>std::cerr</code> is unit-buffered, stdout must be flushed before any write to
+            stderr, or a diagnostic would arrive ahead of the lines it explains. The page closes
+            with the source and the prompt records.
           </t-b>
         </details>
         <details>
@@ -399,8 +378,8 @@ public:
       <h3>4. &nbsp;Buffering and the One Flush</h3>
       <t-b>
         No flush is performed per line. Flushing each would dominate the runtime of a search that
-        emits many, and a demonstration invocation emitting 55 lines from a tree of 40-odd files
-        would pay 55 system calls for nothing.
+        emits many, and a demonstration invocation emitting 89 lines from a search of 71 files
+        would pay 89 system calls for nothing.
       </t-b>
       <t-b>
         The stream is flushed when the instance is destroyed, and the binary reaches that
@@ -422,7 +401,7 @@ public:
         <code>std::cerr</code> is unit-buffered and stdout is not, so a diagnostic would otherwise
         overtake the lines written before it. The library applies the rule to its own
         <code>output failed</code> notice, and <code>Cpp_TextFinder_Entry</code> applies it to the
-        diagnostic that follows the option listing on an invalid <code>/r</code>. Invocation 8 of
+        diagnostic that follows the option listing on an invalid <code>/r</code>. Invocation 10 of
         the demonstration is that case: nine listing lines on stdout, then two diagnostic lines on
         stderr, in that order.
       </t-b>
@@ -437,7 +416,7 @@ public:
       <a id="source"></a>
       <h3>5. &nbsp;Source</h3>
       <t-b>
-        <code>Cpp_TextFinder_Output.ixx</code> in full. It is the smallest source in the project
+        <code>Cpp_TextFinder_Output.ixx</code> in full. It is the smallest module in the project
         at 53 lines, and the ratio to its 76-line specification is the point of the component: a
         sink that does one thing can be specified exhaustively.
       </t-b>

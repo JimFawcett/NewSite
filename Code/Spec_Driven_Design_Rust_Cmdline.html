@@ -121,25 +121,9 @@
             </li>
             <li>
               It takes a slice the binary already decoded, so it never sees an undecodable
-              argument and defines no behavior for one - which is why its 29 tests run without
+              argument and defines no behavior for one - which is why its 30 tests run without
               spawning a process.
             </li>
-          </ul>
-        </t-b>
-        <t-b>
-          The <code>Default</code> implementation is the sole authority in code for the nine
-          defaults.
-          <ul>
-            <li><code>#[derive(Default)]</code> would not do, since four fields need a value the derive cannot produce.</li>
-            <li>The unit suite asserts each default against the specification separately, rather than asserting the struct equals its own <code>Default</code> - which would compare the code against itself.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Several rules here are written against a plausible wrong call rather than from scratch.
-          <ul>
-            <li><code>switch_letter</code> walks a <code>Chars</code> iterator, because <code>len()</code> counts bytes and a two-character token holding one non-ASCII character would be refused by the wrong route.</li>
-            <li><code>str::trim</code> is rejected for trimming too much, and <code>char::is_ascii_whitespace</code> for trimming one character too little - the omission that sent the whitespace rule up to the parent specification.</li>
-            <li>The exhaustive <code>match</code> carries an arm no input reaches, which the record marks as the compiler's requirement rather than a second validation.</li>
           </ul>
         </t-b>
       </div>
@@ -148,37 +132,42 @@
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>rust_textfinder_cmdline</code> turns the program's arguments into one struct that
-            controls the other two libraries. It is the only place in the Rust implementation that
-            knows the switch letters, the argument syntax, and the defaults. It does no traversal, no
-            matching, no file I/O, and no stream writing.
+            The library performs no traversal, no matching, no file I/O, and no stream writing. It
+            renders the help text, the usage line, and the resolved option listing as strings, and
+            the binary decides when and where each one goes.
           </t-b>
           <t-b>
-            The parser returns either the parsed commands or a complete diagnostic, so the binary's
-            error path is one print and a return. It takes arguments the binary has already decoded,
-            so it never handles an undecodable one, and its tests run on hand-built input without
-            starting a process. A written-out <code>Default</code> implementation holds every default
-            in one place, and the tests check each default against the specification rather than
-            against the code's own value.
+            A written-out <code>Default</code> implementation is the sole authority in code for the
+            nine defaults. <code>#[derive(Default)]</code> would not do, since four fields need a
+            value the derive cannot produce. The unit suite asserts each default against the
+            specification separately, rather than asserting the struct equals its own
+            <code>Default</code>, which would compare the code against itself.
           </t-b>
           <t-b>
-            The parsing rules are strict and simple. Each switch takes the next token as its argument,
-            the first violation ends the parse with no partial result, and a repeated switch replaces
-            the earlier value, except for root paths, which accumulate. The rules separate the
-            "not a switch" and "unrecognized switch" cases so that no token fits both and every
-            implementation reports the same reason.
+            Parsing stops at the first violation and returns no partial result. Each switch takes the
+            next token as its argument, and a repeated switch replaces the earlier value, except for
+            root paths, which accumulate. The switch-token rule separates "not a switch" from
+            "unrecognized switch", so no token fits both and two implementations following the
+            specification cannot report different reasons for the same token.
           </t-b>
           <t-b>
-            Several rules guard against a plausible wrong choice. The switch test walks characters
-            rather than counting bytes. Extension trimming uses the exact whitespace set the parent
-            specification names, rejecting one standard-library call that trims too much and another
-            that trims one character too little. That second gap is what sent the whitespace rule up
-            to the parent specification.
+            Several rules guard against a plausible wrong call rather than starting from scratch.
+            <ul class="tight">
+              <li><code>switch_letter</code> walks a <code>Chars</code> iterator, because
+                <code>len()</code> counts bytes, and a two-character token holding one non-ASCII
+                character would be refused by the wrong route.</li>
+              <li>Extension trimming tests the six whitespace characters the parent specification
+                names and no others. The page rejects <code>str::trim</code> for trimming too much and
+                <code>char::is_ascii_whitespace</code> for trimming one character too little - the
+                omission that sent the whitespace rule up to the parent specification.</li>
+              <li>The exhaustive <code>match</code> over the switch letter carries an arm no input
+                reaches. The page marks it as the compiler's requirement rather than a second
+                validation.</li>
+            </ul>
           </t-b>
           <t-b>
-            The library also renders the help text, the usage line, and the resolved option listing,
-            but writes none of them; the binary decides when and where they go. The page closes with
-            the source and unit suite, and carries no prompt records of its own.
+            The page closes with the source. It carries no prompt records of its own; the two audit
+            items that reach this component sit on the Process page.
           </t-b>
         </details>
         <details>
@@ -187,7 +176,7 @@
 <h2>Spec_Rust_TextFinder_Cmdline — Command-Line Library Specification</h2>
 <p>Specification for the <code>rust_textfinder_cmdline</code> library of the Rust TextFinder implementation. This document is the Rust binding of <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Spec_TextFinder.md" target="_blank">Spec_TextFinder.md</a> §4–§5, which remain the authority for switch syntax, meanings, and defaults; it inherits structural decisions from <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Rust_Spec_driven_TextFinder/Rust_TextFinder_Structure.md" target="_blank">Rust_TextFinder_Structure.md</a>. Its consumer is <a href="https://github.com/JimFawcett/NewSite/blob/main/Code/Projects/Spec_driven_TextFinder/Rust_Spec_driven_TextFinder/Rust_Spec_driven_TextFinder_Entry/Spec_Rust_TextFinder_Entry.md" target="_blank">Spec_Rust_TextFinder_Entry.md</a>.</p>
 <h3>1. Purpose</h3>
-<p><code>rust_textfinder_cmdline</code> converts the program's arguments into a program-command <code>struct</code> that controls the behavior of <code>rust_textfinder_dirnav</code> and <code>rust_textfinder_output</code>. It is the single place in the Rust implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.</p>
+<p><code>rust_textfinder_cmdline</code> converts the program's arguments into a program-command <code>struct</code> that controls the behavior of <code>rust_textfinder_dirnav</code>; <code>rust_textfinder_output</code> takes no configuration from it. It is the single place in the Rust implementation where switch letters, argument syntax, and defaults are known. It performs no traversal, no matching, no file I/O, and no stream writing.</p>
 <h3>2. Scope</h3>
 <p>This spec covers only the library. Collection of the arguments, consumption of the parsed result, exit codes, and which stream receives a diagnostic are specified in Spec_Rust_TextFinder_Entry.md.</p>
 <h3>3. Responsibilities</h3>
@@ -303,7 +292,8 @@ pub fn options_text(commands: &amp;ProgramCommands) -&gt; String;
       <h3>1. &nbsp;Public Interface</h3>
       <t-b>
         <code>rust_textfinder_cmdline</code> converts a slice of argument strings into a struct that
-        controls the other two libraries. It is the single place in the Rust implementation where
+        controls <code>rust_textfinder_dirnav</code>; <code>rust_textfinder_output</code> takes no
+        configuration from it. It is the single place in the Rust implementation where
         switch letters, argument syntax, and defaults are known, and it performs no traversal, no
         matching, no file I/O, and no stream writing.
       </t-b>
@@ -336,7 +326,7 @@ pub fn options_text(commands: &amp;ProgramCommands) -&gt; String;</code></pre>
         <code>parse</code> takes <code>&amp;[String]</code> rather than reading the arguments
         itself. The binary collects them and decodes them, per Spec_Rust_TextFinder_Entry.md &sect;4
         step 1, so this library never sees an undecodable argument and defines no behavior for one.
-        The unit suite hands it hand-built slices as a consequence, which is why 29 tests run in
+        The unit suite hands it hand-built slices as a consequence, which is why 30 tests run in
         under a millisecond and none of them spawns a process.
       </t-b>
       <t-b>
@@ -383,7 +373,7 @@ pub fn options_text(commands: &amp;ProgramCommands) -&gt; String;</code></pre>
         the listing of a default-constructed value.
       </t-b>
       <t-b>
-        <code>#[derive(Default)]</code> would not do. Three of the nine fields need a value the
+        <code>#[derive(Default)]</code> would not do. Four of the nine fields need a value the
         derive cannot produce - <code>.</code> for <code>root_paths</code>, <code>.</code> for
         <code>regex_text</code>, and <code>true</code> for <code>recurse</code> and
         <code>suppress_on_no_match</code> - so the implementation is written out, and every default
@@ -490,7 +480,7 @@ pub fn options_text(commands: &amp;ProgramCommands) -&gt; String;</code></pre>
         The <code>/p</code> argument arrives as one token, the shell having already removed the
         quotes. Normalization implements the <code>/p</code> rules of Spec_TextFinder.md &sect;5 as
         one iterator chain: split on commas, trim each item, strip one leading <code>.</code> if
-        present, discard empty items, and collect the survivors in order.
+        present, trim it again, discard empty items, and collect the survivors in order.
       </t-b>
 <pre><code class="language-rust">/// The six characters Spec_TextFinder.md section 5 names, and no others.
 fn is_trimmed(c: char) -&gt; bool {
@@ -502,6 +492,8 @@ fn normalize_extensions(argument: &amp;str) -&gt; Vec&lt;String&gt; {
         .split(',')
         .map(|item| item.trim_matches(is_trimmed))
         .map(|item| item.strip_prefix('.').unwrap_or(item))
+        // section 5: the strip can expose whitespace the first trim could not reach, as in ". cpp"
+        .map(|item| item.trim_matches(is_trimmed))
         .filter(|item| !item.is_empty())
         .map(String::from)
         .collect()
@@ -509,6 +501,12 @@ fn normalize_extensions(argument: &amp;str) -&gt; Vec&lt;String&gt; {
       <t-b>
         <code>" .rs , , txt "</code> therefore normalizes to <code>rs, txt</code>, which is the pair
         the option listing reports.
+      </t-b>
+      <t-b>
+        The second trim is not redundant. Without it <code>". cpp"</code> would normalize to
+        <code>" cpp"</code>, an extension no file can carry; with it the item normalizes to
+        <code>cpp</code>. It calls the same <code>is_trimmed</code> the first trim calls, so the six
+        characters keep one definition.
       </t-b>
       <t-b>
         Two standard-library calls are rejected by name, and each stops an implementer writing
@@ -592,7 +590,7 @@ fn normalize_extensions(argument: &amp;str) -&gt; Vec&lt;String&gt; {
       <a id="source"></a>
       <h3>6. &nbsp;Source</h3>
       <t-b>
-        <code>lib.rs</code> in full - 188 lines, of which the help body is 21. The comments cite the
+        <code>lib.rs</code> in full - 191 lines, of which the help body is 21. The comments cite the
         Rust specification, which cites Spec_TextFinder.md in turn.
       </t-b>
       <h5 class="indent">Rust_Spec_driven_Cmdline/src/lib.rs</h5>
@@ -781,12 +779,14 @@ fn normalize_extensions(argument: &amp;str) -&gt; Vec&lt;String&gt; {
         .split(',')
         .map(|item| item.trim_matches(is_trimmed))
         .map(|item| item.strip_prefix('.').unwrap_or(item))
+        // section 5: the strip can expose whitespace the first trim could not reach, as in ". cpp"
+        .map(|item| item.trim_matches(is_trimmed))
         .filter(|item| !item.is_empty())
         .map(String::from)
         .collect()
 }</code></pre>
       <t-b>
-        <code>#[cfg(test)] mod unit_tests;</code> at the top is how the 29 assertions of the
+        <code>#[cfg(test)] mod unit_tests;</code> at the top is how the 30 assertions of the
         <a target="_blank" href="Spec_Driven_Design_Rust_Testing.html">Testing page</a> reach the
         private items beside them. The module compiles only under <code>cargo test</code>, so
         nothing of the suite reaches the shipped library.

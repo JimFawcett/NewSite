@@ -130,58 +130,47 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          <code>/n</code> and <code>/L</code> give four block forms, and one of the four is
-          different in kind.
-          <ul>
-            <li>With both false the path line says everything, so evaluation of a file stops at its first match.</li>
-            <li>Add the default expression and no file content is needed at all - every selected non-empty file is reported without being opened.</li>
-            <li>The specification names the two costs it accepts for that speed rather than claiming there are none.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          Two rules bind the implementation rather than describing the platform.
-          <ul>
-            <li>Every line ends in a single LF, which three of the four target runtimes translate by default or by idiom.</li>
-            <li>Emission is incremental - nothing is buffered to the end of a file, a directory, or the run.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            This page covers what TextFinder does with a file once it admits it. TextFinder compiles
-            the regular expression once, before it walks the tree, so it refuses a malformed pattern
-            before opening any file. Each language uses a named regex engine, and the
-            Contracts page covers where those engines agree.
+            The specification names one regex engine per language, and the Contracts page covers
+            where the four agree. The expression must not be empty; the default <code>.</code> is the
+            way to match every line. Line numbers count every line, matching or not, so a number
+            reported under <code>/n</code> is the number an editor shows, and a line holding several
+            occurrences of the pattern still produces one detail line.
           </t-b>
           <t-b>
-            TextFinder splits a file into lines on any of the Windows, Unix, or classic Mac line
-            endings, and treats an unterminated last line as a line. It splits before it matches, so
-            the engines never see a line ending, and that removes one place where they would
-            otherwise disagree. A line matches if the pattern occurs anywhere in it. TextFinder only
-            asks whether a line matches, never where or how, so differences in engine details such
-            as capture groups never show in the output.
+            <code>/n</code> and <code>/L</code> give four block forms: a detail line carrying the line
+            number, the line text, both joined by a spaced hyphen, or no detail line at all. With
+            neither switch set, the path line says everything the block can say, so TextFinder stops
+            evaluating a file at its first match. Emission is incremental: TextFinder writes each
+            block line and each announcement as it deals with the entry, and buffers nothing to the end
+            of a file, a directory, or the run.
           </t-b>
           <t-b>
-            Two switches choose whether a block lists line numbers, line text, both, or neither. With
-            neither, the file's path says everything, so TextFinder stops reading a file at its first
-            match. TextFinder writes each line of output as soon as it has it and buffers nothing.
+            The form with no detail lines, combined with the default expression, needs no file
+            content at all.
+            TextFinder reports every selected file of non-zero size without opening it, and only the
+            size test, which reads metadata, still applies. The specification names the two costs it
+            accepts for that speed rather than claiming there are none: a file the content tests
+            would have rejected, a binary file among them, is reported, and so is a file whose lines
+            are all empty.
           </t-b>
           <t-b>
-            One case needs no file content at all. With the default expression and no detail lines,
-            every non-empty selected file matches, so TextFinder reports each one without opening it.
-            The specification names the price of that speed rather than hiding it: binary files and
-            files holding only empty lines get reported too.
+            Every traversing run ends with a summary line counting what it reached, and no switch
+            suppresses it. The line separates an empty result from a search that reached nothing, and
+            in the no-content case its file count includes zero-length files that produced neither a
+            block nor an announcement.
           </t-b>
           <t-b>
-            The page closes with two output rules. Every traversing run ends with a summary line
-            counting what it reached, which also separates an empty result from a search that reached
-            nothing. And every line on stdout ends in a single LF on every platform. Most target
-            runtimes translate line endings by default, so the rule binds each implementation to
-            prevent that, and it applies to stdout only.
+            The page closes with a rule that binds the implementation rather than describing the
+            platform: every line on stdout ends in a single LF on every platform. Three of the four
+            target runtimes translate line endings by default or by idiom, so each implementation
+            must prevent that translation. The rule governs stdout alone and leaves the stderr
+            terminator to the runtime and platform.
           </t-b>
         </details>
         <details>
@@ -345,7 +334,7 @@
         The first row is the interesting one. With no detail lines, a block's path line says
         everything the block can say, so one block is emitted per matching file and evaluation of
         that file stops at its first match. A 4,000-line file whose second line matches costs two
-        lines of reading.
+        lines of evaluation, though the admission tests of &sect;3.3 have already read all of it.
       </t-b>
       <t-b>
         Emission is incremental. A block's path line is written the moment that file's first match
@@ -391,9 +380,9 @@
         </ol>
       </t-b>
       <t-b>
-        Both are visible in a demonstration run. Invocation 2 of the C++ demonstration uses the
-        default expression and reports 46 lines against the project tree, one per selected
-        non-empty file, and it opens none of them.
+        Invocation 2 of the C++ demonstration shows the case at the scale of the project tree. It
+        uses the default expression, and in the capture dated 2026-10-09 it reports 75 path lines,
+        one per selected non-empty file, followed by its run summary, and it opens none of them.
       </t-b>
       <t-b>
         The error announcements still work in this case, because they rest on metadata too: a file

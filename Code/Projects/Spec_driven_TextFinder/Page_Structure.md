@@ -237,7 +237,7 @@ Two things follow. A thread's entry in the `repoLinks` row is disabled only whil
 
 Each language thread ends with a Demonstration page. All four run one fixed set of eleven invocations against the same tree. Fixing the set is what makes the four pages comparable — Spec_TextFinder.md §6 permits a line-for-line comparison across implementations over one tree on one platform, and a demonstration that chose its own command lines per language would forfeit it. §7.4 states what the permitted variations leave comparable and what they do not.
 
-The set divides in two. **Invocations 1 through 7 are shared work.** Each supplies `-P . -p "md, [ext]"`, rooted at `Spec_driven_TextFinder/`, so each search covers the project's documents, which every implementation shares, together with the sources of that implementation and of every implementation written before it. `[ext]` is the only thing that varies among them, and §0 makes it cumulative rather than per-language. **Invocations 8 through 11 are each implementation's own.** Two of them search only that implementation's own component directories, one searches only its own structure document, and two traverse nothing at all, so a pattern in that language's vocabulary costs nothing there.
+The set divides in two. **Invocations 1 through 7 are shared work.** Invocation 1 supplies no switch at all. Invocations 2 through 7 each supply `-P . -p "md, [ext]"`, rooted at `Spec_driven_TextFinder/`, so each search covers the project's documents, which every implementation shares, together with the sources of that implementation and of every implementation written before it. `[ext]` is the only thing that varies among them, and §0 makes it cumulative rather than per-language. **Invocations 8 through 11 are each implementation's own.** One searches two of that implementation's own component directories, one searches only its own structure document, and two traverse nothing at all, so a pattern in that language's vocabulary costs nothing there.
 
 Two rules govern which patterns the set may use, and §7.1 satisfies both.
 
@@ -249,7 +249,7 @@ A pattern added to this set is checked against both rules.
 
 ### 7.1 The Fixed Invocation Set
 
-Invocations 1 through 7 take the root and extension list `-P . -p "md, [ext]"`; the column below gives what follows it. Invocations 8 through 11 give their whole command line, root included.
+Invocations 2 through 7 take the root and extension list `-P . -p "md, [ext]"`; the column below gives what follows it. Invocation 1 takes nothing at all. Invocations 8 through 11 give their whole command line, root included.
 
 | # | What it demonstrates | Command line |
 |---|----------------------|--------------|
@@ -296,7 +296,7 @@ No page paraphrases its output, abridges it beyond the 14-line rule of §7.2, or
 
 ### 7.4 Comparability
 
-Because `[ext]` is cumulative, two runs of invocations 1 through 7 select different sets of files: every run reports the project's documents, and each reports the sources of its own language and of every language before it. Comparability is stated against the part two runs share, and the cumulative list narrows that part further than a per-language list would have.
+Because `[ext]` is cumulative, two runs of invocations 2 through 7 select different sets of files: every run reports the project's documents, and each reports the sources of its own language and of every language before it. Comparability is stated against the part two runs share, and the cumulative list narrows that part further than a per-language list would have.
 
 **The paths-agree claim holds only where two runs select the same files.** Where they do, and over the same tree state on the same platform, the paths an invocation reports must agree across implementations in full and in order. Where they do not, the claim does not apply, and this document no longer makes a weaker one in its place.
 

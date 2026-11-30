@@ -126,53 +126,38 @@
             </li>
           </ul>
         </t-b>
-        <t-b>
-          <code>argparse</code> is rejected by name, at length, because it is the module a Python
-          reader expects to find here.
-          <ul>
-            <li>It accepts no <code>/</code> introducer, distinguishes <code>-P</code> from <code>--P</code>, abbreviates long options by prefix, and treats a switch's argument as a switch when it begins with <code>-</code>.</li>
-            <li>On a malformed line it writes usage text of its own composition and calls <code>sys.exit(2)</code>, overriding both the fixed help text of &sect;5.1 and the exit codes of &sect;3.4.</li>
-            <li>The parser is hand-written, and the six-line scan is what that costs.</li>
-          </ul>
-        </t-b>
-        <t-b>
-          <code>parse</code> returns <code>ProgramCommands | ParseFailure</code>, and the union is
-          the whole reason <code>ParseFailure</code> exists.
-          <ul>
-            <li>A pair of optionals cannot be narrowed: tuple elements are not correlated in the type system, so testing one tells a checker nothing about the other.</li>
-            <li>It was a pair of optionals until turn 6, and &sect;4 of the specification overclaimed that the pair narrowed. The review found the claim, not the code.</li>
-            <li>Only the failure is wrapped, so the common path costs the caller no unwrapping step.</li>
-          </ul>
-        </t-b>
       </div>
 
       <indent-blocks>
         <details>
           <summary class="labelStyle darkItem">Page Summary</summary>
           <t-b>
-            <code>python_textfinder_cmdline</code> is the one place in the Python implementation that
-            knows the switch letters, the argument syntax, and the defaults. It turns the program's
-            arguments into a <code>ProgramCommands</code> object that controls the traversal, and it
-            performs no traversal, matching, file I/O, or stream writing of its own. The field defaults
-            on that object are the single authority in code for the project's defaults.
+            The library turns the program's arguments into a <code>ProgramCommands</code> object that
+            controls the traversal. It performs no traversal, matching, file I/O, or stream writing of
+            its own, and it reports every command-line error through a returned diagnostic rather than
+            an exception.
           </t-b>
           <t-b>
-            The library exposes plain module-level functions rather than a class of static methods. The
-            C# version uses a static class only because C# has no free functions, so copying it here
-            would carry over a workaround for a constraint Python does not have.
+            <code>parse</code> returns <code>ProgramCommands | ParseFailure</code>, and the union is the
+            whole reason <code>ParseFailure</code> exists. The return type was a pair of optionals until
+            turn 6, and the specification claimed a type checker could narrow the pair. A checker
+            cannot: tuple elements are not correlated in the type system, so testing one tells it nothing
+            about the other. The review found the error in the specification, not in the code, so the
+            specification changed first and the code followed - the order the constitution requires.
+            Only the failure is wrapped, so the common path costs the caller no unwrapping step.
           </t-b>
           <t-b>
-            Parsing returns either the commands or a failure object, and never raises. The return type
-            was originally a pair of optional values, and the specification claimed a type checker could
-            narrow it. A checker cannot, so a review caught the mistake, the specification changed first,
-            and the code followed - the order the constitution requires.
-          </t-b>
-          <t-b>
-            The parser is hand-written. Python's <code>argparse</code> cannot express the project's
-            grammar, and on a bad command line it prints its own usage text and exits the process, which
-            would override both the fixed help text and the exit codes. Several other standard-library
-            shortcuts get rejected by name for the same kind of reason: each looks correct and quietly
-            implements a different rule than the one the project fixes.
+            The parser is hand-written. The specification rejects <code>argparse</code> by name, at
+            length, because it is the module a Python reader expects to find here.
+            <ul class="tight">
+              <li>It accepts no <code>/</code> introducer, distinguishes <code>-P</code> from
+                <code>--P</code>, abbreviates long options by prefix, and treats a token beginning
+                with <code>-</code> as a switch rather than as the argument of the switch before it.</li>
+              <li>On a malformed line it writes usage text of its own and calls
+                <code>sys.exit(2)</code>, overriding both the fixed help text and the exit codes.</li>
+            </ul>
+            Several other standard-library shortcuts get rejected by name for the same kind of reason:
+            each looks correct and implements a different rule than the one the project fixes.
           </t-b>
           <t-b>
             The page also covers the usage diagnostics, how the extension list gets cleaned up, and why
@@ -237,7 +222,7 @@ if isinstance(result, ParseFailure):
 ...                        # result is ProgramCommands
 </code></pre>
 <p><code>ParseFailure</code> is frozen and carries one field, since a diagnostic is finished text by the time this library returns it and nothing downstream has a reason to change it. Only the failure is wrapped; success returns <code>ProgramCommands</code> unwrapped, so the common path costs the caller no unwrapping step and the type that already models the successful outcome is not given a second skin.</p>
-<p><code>argparse</code> is rejected by name, and the rejection is the sharpest in this document, because it is the module a Python reader expects to find here. It cannot express the grammar Spec_TextFinder.md §4 fixes and is not a near miss: it does not accept a <code>/</code> introducer at all, it distinguishes <code>-P</code> from <code>--P</code> where §4 does not define a long form, it abbreviates long options by prefix, it treats a token beginning with <code>-</code> as a switch rather than as the argument of the switch before it, and on a malformed line it writes usage text of its own composition to stderr and calls <code>sys.exit(2)</code> — which would override both the fixed help text of §5.1 and the exit codes of §3.4. <code>getopt</code> is rejected for the first three of those reasons. The parser is therefore written by hand, and the six-line scan §5 describes is what that costs.</p>
+<p><code>argparse</code> is rejected by name, and the rejection is the sharpest in this document, because it is the module a Python reader expects to find here. It cannot express the grammar Spec_TextFinder.md §4 fixes and is not a near miss: it does not accept a <code>/</code> introducer at all, it distinguishes <code>-P</code> from <code>--P</code> where §4 does not define a long form, it abbreviates long options by prefix, it treats a token beginning with <code>-</code> as a switch rather than as the argument of the switch before it, and on a malformed line it writes usage text of its own composition to stderr and calls <code>sys.exit(2)</code> — which would override both the fixed help text of §5.1 and the exit codes of §3.4. <code>getopt</code> is rejected for the first three of those reasons. The parser is therefore written by hand, and the four-rule scan §5 describes is what that costs.</p>
 <p><code>regex_text</code> is the <code>/r</code> argument verbatim — compilation happens at <code>Dirnav</code> construction, per Spec_Python_TextFinder_Entry.md §4 step 6.</p>
 <h3>5. Parsing Rules</h3>
 <p><code>parse</code> scans <code>argv</code> from index 1 left to right, alternating switch token and argument token. It stops at the first violation and produces that diagnostic; no partial result is returned. It touches no filesystem: root paths are not tested for existence, and extensions are not compared against any file.</p>
@@ -487,7 +472,7 @@ if isinstance(result, ParseFailure):
         &sect;3.4 reserves for the binary, and no amount of configuration gives it back.
       </t-b>
       <t-b>
-        What the hand-written parser costs is the six-line scan Section 5 describes. What it buys is
+        What the hand-written parser costs is the four-rule scan Section 5 describes. What it buys is
         that every rule &sect;4 and &sect;5 fix is visible in this library and settled nowhere else.
       </t-b>
 
@@ -657,8 +642,8 @@ if isinstance(result, ParseFailure):
         Without it <code>". cpp"</code> normalizes to <code>" cpp"</code>, which no file's extension
         can equal and which puts a second space into the &sect;5.3 listing line. The review found the
         case, &sect;5's <code>/p</code> row gained the second trim, and this library implemented it -
-        which makes it the first of the four to do so. Important_Notes.md N4 records the gap: the rule
-        is in the parent and the other three implementations have yet to take it.
+        the first of the four to do so. Important_Notes.md N4 recorded the gap until the other three
+        implementations took the rule the same day, and now records it closed.
       </t-b>
       <t-b>
         Two standard methods are rejected by name, each because it looks correct and implements a
