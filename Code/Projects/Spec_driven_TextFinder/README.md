@@ -4,7 +4,7 @@ TextFinder is a command-line utility that walks a directory tree, evaluates a re
 
 This project builds TextFinder from its specifications. Every line of code derives from a `Spec*.md` or `*Structure.md` document in this tree, and a change to the code starts as a change to one of those documents. The specifications are not a description written after the fact - they are the input the code is built from.
 
-The C++ implementation is complete. Rust, C#, and Python follow, each refining [Spec_TextFinder.md](Spec_TextFinder.md) without redefining it.
+Four implementations are complete - C++, Rust, C#, and Python - each refining [Spec_TextFinder.md](Spec_TextFinder.md) without redefining it.
 
 ## Documents
 
@@ -24,14 +24,14 @@ Two further documents govern the generated prose rather than the code: [Text_Ton
 
 ### The Constitution
 
-1. **Spec-driven code.** All code creation and modification derives from the `Spec*.md` and `*Structure.md` files in this directory or any subdirectory. Example code, sample implementations, and other projects are excluded as sources. General language knowledge - idioms, standard libraries, toolchains - stays available.
+1. **Spec-driven code.** All code creation and modification derives from the `Spec*.md` and `*Structure.md` files in this directory or any subdirectory. Example code, sample implementations, and other projects are excluded as sources. General language knowledge - idioms, standard libraries, toolchains - stays available. An implementation already in this project may serve as an example for a later one, but only where a user prompt asks for it.
 2. **Stay inside.** Nothing outside `Spec_driven_TextFinder/` is modified without an explicit request naming the file, and no `archive` directory is read, wherever it sits.
 
 ### The Project Specification
 
 [Spec_TextFinder.md](Spec_TextFinder.md) runs seven sections: purpose, scope, functional requirements, command-line syntax, defined switches, non-functional requirements, and non-goals. Three of its properties do the most work.
 
-- **Fixed text is quoted, not described.** §5.1 reproduces the help text and §5.2 the seven usage-diagnostic reason lines, so two implementations cannot drift apart in wording.
+- **Fixed text is quoted, not described.** §5.1 reproduces the help text and §5.3 the option listing, so two implementations cannot drift apart in what they write to stdout. §5.2 supplies the seven usage-diagnostic reason lines, which an implementation may reword in its own idiom.
 - **Quantities appear as numbers.** 10,485,760 bytes as the size limit, 11 skip-list names, nine switches, three line terminators. Each is a test case.
 - **Accepted costs are stated.** §3.3's no-content case and §6's ordering limit both name what the design gives up.
 
@@ -104,8 +104,8 @@ Cpp_TextFinder -P . -p "md, ixx, cpp" -r "^export module" -n true -L true
 Three unit suites cover the libraries, one integration suite covers the binary by driving the built executable end to end.
 
 ```
-run_unit_tests.bat           80 assertions across Cmdline, Dirnav, and Output
-run_integration_tests.bat    42 assertions against the executable
+run_unit_tests.bat           100 assertions across Cmdline, Dirnav, and Output
+run_integration_tests.bat    53 assertions against the executable
 ```
 
 Each suite lives beside the code it tests as a `*_UnitTest.ixx` exporting one entry point, with a `*_TestDriver.cpp` that runs it and maps the failure count to an exit status. Both runners take the build directory from their own location, so either runs from any working directory, and a suite that was never built counts as a failure rather than passing by absence.
@@ -118,18 +118,22 @@ Each suite lives beside the code it tests as a `*_UnitTest.ixx` exporting one en
 run_demo.bat
 ```
 
-`Cpp_TextFinder_Demo.ixx` runs the built executable against this project's own tree with `-p "md, ixx, cpp"` fixed, and shows six invocations: the bare expression, module declarations with line numbers and text, which documents cite the parent specification, the same search with `-s false`, announcements alongside the resolved option set, and a malformed expression refused before traversal.
+`Cpp_TextFinder_Demo.ixx` runs the built executable against this project's own tree through the eleven invocations [Page_Structure.md](Page_Structure.md) §7.1 fixes for every implementation, searching `md, ixx, cpp` in the shared ones.
 
 Two optional arguments override the executable and the search root.
 
+## The Rust, C#, and Python Implementations
+
+Each sits in its own directory with the same four components and its own structure document.
+
+| Implementation | Directory | Structure document | Toolchain | Build |
+|----------------|-----------|--------------------|-----------|-------|
+| Rust | [Rust_Spec_driven_TextFinder/](Rust_Spec_driven_TextFinder/) | [Rust_TextFinder_Structure.md](Rust_Spec_driven_TextFinder/Rust_TextFinder_Structure.md) | rustc 1.70+ and Cargo | `cargo build --workspace` |
+| C# | [CSharp_Spec_driven_TextFinder/](CSharp_Spec_driven_TextFinder/) | [CSharp_TextFinder_Structure.md](CSharp_Spec_driven_TextFinder/CSharp_TextFinder_Structure.md) | .NET 8 SDK | `dotnet build CSharp_TextFinder.sln` |
+| Python | [Python_Spec_driven_TextFinder/](Python_Spec_driven_TextFinder/) | [Python_TextFinder_Structure.md](Python_Spec_driven_TextFinder/Python_TextFinder_Structure.md) | CPython 3.10+ | none - `Python_TextFinder.bat` runs the program |
+
+Each directory carries the same three runners as the C++ one: `run_unit_tests.bat`, `run_integration_tests.bat`, and `run_demo.bat`. The Rust and C# runners build before they run.
+
 ## Web Pages
 
-Pages under `NewSite/Code/` discuss the project, built to [Page_Structure.md](Page_Structure.md). Each carries the full text of the `Prompts_*.md` files that document the artifacts it covers, in collapsed blocks at the end. Seven pages exist today; the structure they are moving to defines more.
-
-1. `Spec_Driven_Design_Introduction.html` - the project and its specification
-2. `Spec_Driven_Design_Cpp_Entry.html` - the C++ structure and the binary
-3. `Spec_Driven_Design_Cpp_Cmdline.html` - command-line parsing
-4. `Spec_Driven_Design_Cpp_Dirnav.html` - traversal, matching, and emission
-5. `Spec_Driven_Design_Cpp_Output.html` - the stdout sink
-6. `Spec_Driven_Design_Cpp_Testing.html` - the four suites and their output
-7. `Spec_Driven_Design_Cpp_Demonstration.html` - the executable run against its own project
+Pages under `NewSite/Code/` discuss the project, built to [Page_Structure.md](Page_Structure.md). They form seven threads, 47 pages in all - Process, Behavior, one thread for each language, and References - starting at `Spec_Driven_Design_Introduction.html`. Most pages carry the full text of the prompt records behind the documents they discuss, in collapsed blocks at the end.
