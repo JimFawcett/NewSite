@@ -52,6 +52,8 @@ A runner sets its working directory to this folder, runs the implementation's ex
 
 stdout is compared as bytes, not as decoded text, so a CR that a runtime inserted is a failure rather than something a line-based comparison would absorb. Every expected file is LF-terminated throughout.
 
+**One substitution precedes the comparison.** §5.1 makes `<executable>` the one part of the help text an implementation fills in, and the expected files keep that placeholder literally where the help text's usage line names the program: `expected/help.txt`, `expected/help-outranks-bad-regex.txt`, and `expected/help-outranks-verbose.txt`. Before comparing, a runner replaces every occurrence of the twelve-byte string `<executable>` in the expected bytes with the name its implementation's `Spec_*_Cmdline.md` substitutes for `<executable>` — `Cpp_TextFinder`, `rust_textfinder`, `CSharp_TextFinder`, or `Python_TextFinder`, the Rust name following Cargo's lower-case package convention — and compares the result. The Cmdline spec is the authority for the name; this list repeats it for convenience. No other expected file holds the placeholder, and no other substitution is made: a runner that edits stdout, or the expected bytes in any other way, is no longer comparing against this folder.
+
 ## Provenance, stated rather than implied
 
 The expected files were captured from the Python implementation on 2026-09-24 and then read against §3 through §5 case by case — the counts, the block forms, the announcement gating, and the exit codes each checked against the sentence that fixes them. They were not derived independently of an implementation, and this is the honest limit of what they are worth: a case where the Python implementation and the specification disagree in the same direction as the reviewer would have been committed as correct.
@@ -62,4 +64,4 @@ If a case here is ever found to contradict [Spec_TextFinder.md](../Spec_TextFind
 
 ## Status
 
-The Python integration suite drives every case here. The C++, Rust, and C# suites do not yet, which [Important_Notes.md](../Important_Notes.md) N5 records.
+All four integration suites drive every case here, and all four pass on Windows as of 2026-12-10; no run on POSIX has been made. [Important_Notes.md](../Important_Notes.md) N5 records how the C++, Rust, and C# suites were wired in.

@@ -319,3 +319,91 @@ fn a_crlf_file_yields_lines_free_of_the_carriage_return() {
     let result = run_in(&tree.root, &["/P", ".", "/r", "alpha", "/L", "true"]);
     assert_eq!(result.stdout, "dos.txt\n  alpha\naccessed 1 files, 1 directories\n");
 }
+
+// --- the shared fixture, section 6.2 and Fixture/Fixture.md ---
+
+fn fixture_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Fixture")
+}
+
+fn replace_placeholder(bytes: &[u8]) -> Vec<u8> {
+    const PLACEHOLDER: &[u8] = b"<executable>";
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut rest = bytes;
+    while let Some(at) = rest.windows(PLACEHOLDER.len()).position(|w| w == PLACEHOLDER) {
+        out.extend_from_slice(&rest[..at]);
+        out.extend_from_slice(b"rust_textfinder");
+        rest = &rest[at + PLACEHOLDER.len()..];
+    }
+    out.extend_from_slice(rest);
+    out
+}
+
+fn check_fixture_case(fixture: &Path, name: &str, mode: &str, code: i32, args: &[&str]) -> Result<(), String> {
+    let output = Command::new(EXECUTABLE)
+        .args(args)
+        .current_dir(fixture)
+        .output()
+        .map_err(|e| format!("could not run: {e}"))?;
+    let actual_code = output.status.code().unwrap_or(-1);
+    if actual_code != code {
+        return Err(format!("exit code {actual_code}, expected {code}"));
+    }
+    let stdout = output.stdout;
+    if stdout.contains(&b'\r') {
+        return Err(String::from("CR on stdout"));
+    }
+    let expected_path = fixture.join("expected").join(format!("{name}.txt"));
+    let expected = replace_placeholder(&fs::read(&expected_path).map_err(|e| format!("{expected_path:?}: {e}"))?);
+    let actual = match mode {
+        "ordered" => stdout,
+        "unordered" => {
+            let mut lines: Vec<&[u8]> = stdout.split(|b| *b == b'\n').collect();
+            if lines.last() == Some(&&b""[..]) {
+                lines.pop();
+            }
+            if !lines.last().map_or(false, |last| last.starts_with(b"accessed ")) {
+                return Err(String::from("the run summary is not the last line emitted"));
+            }
+            lines.sort();
+            let mut joined = Vec::new();
+            for line in lines {
+                joined.extend_from_slice(line);
+                joined.push(b'\n');
+            }
+            joined
+        }
+        other => return Err(format!("unknown mode {other:?}")),
+    };
+    if actual != expected {
+        return Err(format!(
+            "stdout differs\n--- expected\n{}--- actual\n{}",
+            String::from_utf8_lossy(&expected),
+            String::from_utf8_lossy(&actual)
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn every_fixture_case_matches_its_expected_stdout_and_exit_code() {
+    let fixture = fixture_dir();
+    let cases = fs::read_to_string(fixture.join("cases.txt")).expect("Fixture/cases.txt must be readable");
+    let mut count = 0;
+    let mut failures = Vec::new();
+    for line in cases.lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> = line.split('|').collect();
+        assert_eq!(fields.len(), 4, "malformed case line: {line:?}");
+        let code: i32 = fields[2].parse().expect("exit field must be an integer");
+        let args: Vec<&str> = fields[3].split_whitespace().collect();
+        count += 1;
+        if let Err(why) = check_fixture_case(&fixture, fields[0], fields[1], code, &args) {
+            failures.push(format!("{}: {why}", fields[0]));
+        }
+    }
+    assert!(count >= 31, "read {count} fixture cases, expected at least 31");
+    assert!(failures.is_empty(), "{} fixture case(s) failed:\n{}", failures.len(), failures.join("\n"));
+}

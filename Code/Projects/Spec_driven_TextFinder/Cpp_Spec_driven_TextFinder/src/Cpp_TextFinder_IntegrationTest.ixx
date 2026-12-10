@@ -4,7 +4,8 @@ export module Cpp_TextFinder_IntegrationTest;
 
 import std;
 
-export int runIntegrationTests(std::ostream& log, const std::filesystem::path& executable);
+export int runIntegrationTests(std::ostream& log, const std::filesystem::path& executable,
+                               const std::filesystem::path& fixture);
 
 namespace {
 
@@ -70,9 +71,10 @@ std::string sortedLines(const std::string& text) {
 }
 
 Run invoke(const std::filesystem::path& executable, const std::string& arguments,
-           const std::filesystem::path& workingDirectory) {
-    const std::filesystem::path outPath = workingDirectory / "stdout.capture";
-    const std::filesystem::path errPath = workingDirectory / "stderr.capture";
+           const std::filesystem::path& workingDirectory,
+           const std::filesystem::path& captureDirectory) {
+    const std::filesystem::path outPath = captureDirectory / "stdout.capture";
+    const std::filesystem::path errPath = captureDirectory / "stderr.capture";
 
     const std::filesystem::path previous = std::filesystem::current_path();
     std::filesystem::current_path(workingDirectory);
@@ -97,6 +99,11 @@ Run invoke(const std::filesystem::path& executable, const std::string& arguments
     std::filesystem::remove(outPath);
     std::filesystem::remove(errPath);
     return result;
+}
+
+Run invoke(const std::filesystem::path& executable, const std::string& arguments,
+           const std::filesystem::path& workingDirectory) {
+    return invoke(executable, arguments, workingDirectory, workingDirectory);
 }
 
 void writeFile(const std::filesystem::path& path, std::string_view bytes) {
@@ -263,9 +270,102 @@ void testDiagnostics(Checker& check, const std::filesystem::path& exe, const std
     }
 }
 
+std::vector<std::string> split(const std::string& text, char separator) {
+    std::vector<std::string> parts;
+    std::size_t start = 0;
+    for (std::size_t end; (end = text.find(separator, start)) != std::string::npos; start = end + 1)
+        parts.push_back(text.substr(start, end - start));
+    parts.push_back(text.substr(start));
+    return parts;
+}
+
+// Fixture/Fixture.md: an unordered case compares the lines of stdout sorted as bytes.
+std::string byteSortedLines(const std::string& out) {
+    if (out.empty()) return out;
+    std::vector<std::string> lines = split(out.substr(0, out.size() - 1), '\n');
+    std::ranges::sort(lines);
+    std::string joined;
+    for (const std::string& line : lines) joined += line + "\n";
+    return joined;
+}
+
+std::string withExecutableName(std::string expected) {
+    const std::string placeholder = "<executable>";
+    for (std::size_t at; (at = expected.find(placeholder)) != std::string::npos;)
+        expected.replace(at, placeholder.size(), "Cpp_TextFinder");
+    return expected;
+}
+
+// Spec_TextFinder.md §6.2: every implementation's integration suite drives the shared fixture,
+// by the comparison rule Fixture/Fixture.md fixes.
+void testSharedFixture(Checker& check, const std::filesystem::path& exe,
+                       const std::filesystem::path& fixture) {
+    struct Case {
+        std::string name;
+        std::string mode;
+        int exitCode;
+        std::string arguments;
+    };
+
+    std::vector<Case> cases;
+    for (std::string line : split(readBytes(fixture / "cases.txt"), '\n')) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty() || line.front() == '#') continue;
+        const std::vector<std::string> fields = split(line, '|');
+        if (fields.size() != 4) continue;
+
+        // Each argument is quoted so cmd.exe passes ^ and ( through literally.
+        std::string arguments;
+        for (const std::string& argument : split(fields[3], ' ')) {
+            if (argument.empty()) continue;
+            if (!arguments.empty()) arguments += ' ';
+            arguments += "\"" + argument + "\"";
+        }
+        cases.push_back({fields[0], fields[1], std::stoi(fields[2]), arguments});
+    }
+    check.expect(cases.size() >= 31, "the fixture case list holds at least 31 cases");
+
+    const std::filesystem::path captures =
+        std::filesystem::temp_directory_path() / "Cpp_TextFinder_IntegrationTest_Fixture";
+    std::filesystem::create_directories(captures);
+
+    for (const Case& item : cases) {
+        const Run run = invoke(exe, item.arguments, fixture, captures);
+        const std::string expected =
+            withExecutableName(readBytes(fixture / "expected" / (item.name + ".txt")));
+
+        std::vector<std::string> problems;
+        if (run.exitCode != item.exitCode)
+            problems.push_back("exit code " + std::to_string(run.exitCode) + ", expected " +
+                               std::to_string(item.exitCode));
+        if (run.out.find('\r') != std::string::npos) problems.push_back("CR on stdout");
+
+        const std::string actual = item.mode == "ordered" ? run.out : byteSortedLines(run.out);
+        if (actual != expected) problems.push_back("stdout differs from expected/" + item.name + ".txt");
+
+        if (item.mode != "ordered") {
+            const std::vector<std::string> lines =
+                run.out.empty() ? std::vector<std::string>{}
+                                : split(run.out.substr(0, run.out.size() - 1), '\n');
+            if (lines.empty() || !lines.back().starts_with("accessed "))
+                problems.push_back("the run summary is not the last line emitted");
+        }
+
+        check.record(problems.empty(), "fixture " + item.name);
+        for (const std::string& problem : problems) check.log << "          " << problem << "\n";
+        if (actual != expected) {
+            check.log << "          expected: [" << expected << "]\n";
+            check.log << "          actual:   [" << actual << "]\n";
+        }
+    }
+
+    std::filesystem::remove_all(captures);
+}
+
 } // namespace
 
-int runIntegrationTests(std::ostream& log, const std::filesystem::path& executable) {
+int runIntegrationTests(std::ostream& log, const std::filesystem::path& executable,
+                        const std::filesystem::path& fixture) {
     log << "Cpp_TextFinder integration tests\n";
 
     if (!std::filesystem::exists(executable)) {
@@ -283,6 +383,8 @@ int runIntegrationTests(std::ostream& log, const std::filesystem::path& executab
 
     std::filesystem::remove_all(tree);
 
-    log << "  " << (check.total - check.failures) << " of " << check.total << " passed\n";
+    testSharedFixture(check, executable, fixture);
+
+    log << "  "<< (check.total - check.failures) << " of " << check.total << " passed\n";
     return check.failures;
 }

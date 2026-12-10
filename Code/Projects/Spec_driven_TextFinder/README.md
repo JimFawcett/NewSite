@@ -136,4 +136,4 @@ Each directory carries the same three runners as the C++ one: `run_unit_tests.ba
 
 ## Web Pages
 
-Pages under `NewSite/Code/` discuss the project, built to [Page_Structure.md](Page_Structure.md). They form seven threads, 47 pages in all - Process, Behavior, one thread for each language, and References - starting at `Spec_Driven_Design_Introduction.html`. Most pages carry the full text of the prompt records behind the documents they discuss, in collapsed blocks at the end.
+Pages under `NewSite/Code/` discuss the project, built to [Page_Structure.md](Page_Structure.md). They form seven threads, 48 pages in all - Process, Behavior, one thread for each language, and References - starting at `Spec_Driven_Design_Introduction.html`. Most pages carry the full text of the prompt records behind the documents they discuss, in collapsed blocks at the end.

@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html id="top" lang="en">
+<!--
+  Spec_Driven_Design_Fixture.html - References thread, page 5
+-->
+<head>
+  <title>Spec-Driven Design: Fixture</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/x-icon" href="../images/favicon.ico" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/ContentMenus.css" />
+  <link rel="stylesheet" href="../css/Content.css" />
+  <link rel="stylesheet" href="../css/StylesPhoto.css" />
+  <link rel="stylesheet" href="../css/StylesSizerComp.css" />
+  <link rel="stylesheet" href="../css/StylesWebComponents.css" />
+  <script src="../js/ScriptsWebComponents.js"></script>
+  <script src="../js/Content.js"></script>
+  <script src="../js/ContentMenus.js"></script>
+  <link rel="stylesheet" href="../css/FigureSizer.css" />
+  <link rel="stylesheet" href="../css/link-nav.css" />
+  <link rel="stylesheet" href="../css/content-links.css" />
+  <script src="../js/cookies.js"></script>
+  <script src="../js/contentElements.js"></script>
+  <script src="../js/contentMessages.js"></script>
+  <link rel="stylesheet" href="../css/prism.css" />
+  <script src="../js/prism.js"></script>
+  <link rel="stylesheet" href="../css/ThemeCode.css" />
+  <style>
+    #github ul.tight, #github ol.tight { margin-left: 1.5rem; }
+    #github pre { width: max-content; max-width: 100%; padding: 1rem 2rem; overflow-x: auto; }
+    #github details { border: 1px solid var(--atten); padding: 0.25rem 0.75rem; margin: 0.5rem 0; }
+    #github table { table-layout: fixed; }
+    #github td.group { font-weight: bold; }
+    .nowrap { white-space: nowrap; }
+  </style>
+  <script>
+    function loadInExplorer() {
+      const loc = window.location;
+      if(loc === window.top.location) {
+        window.location = "ExploreCode.html?src=" + loc;
+      }
+    }
+    function load() {
+      loadInExplorer();
+      buildBottomMenu();
+      postFileName();
+      setPersistantElements();
+    }
+  </script>
+  <style>
+    .synopsis {
+      border: 2px dashed var(--dark);
+      margin: 2rem 0rem;
+      padding: 0.25rem 1rem;
+    }
+    div.synopsis ul {
+      margin: 0rem 0rem;
+    }
+    div.synopsis ul li {
+      margin: 0.1rem 2rem;
+    }
+  </style>
+</head>
+<body id="github" onload="load()">
+
+  <div id="about" class="hidden" onclick="toggleAbout()">
+    Spec_Driven_Design_Fixture.html<br />
+    copyright &copy; James Fawcett<br />
+    Revised: 12/10/2026
+  </div>
+
+  <content-block>
+    <header>
+      <a target="_blank" class="repoLink" style="margin:2.0em 1.0em; font-size:0.9em;"
+        href="https://github.com/JimFawcett/NewSite/tree/main/Code/Projects/Spec_driven_TextFinder">Spec-Driven</a>
+      <div id="pagetitle" class="header">
+        <h2 id="title">Spec-Driven Design: Fixture</h2>
+        <h4 class="indent" id="subtitle">one test tree, 31 command lines, and the exact stdout and exit code each must produce</h4>
+      </div>
+      <div class="header" style="position:relative; padding:0.0em 0em 0.25em 0em; margin-top:0.05em; border:2px solid var(--dark);">
+        <a class="repoLinks" href="Spec_Driven_Design_Introduction.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Process</a>
+        <a class="repoLinks" href="Spec_Driven_Design_Behavior_Overview.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Behavior</a>
+        <a class="repoLinks" href="Spec_Driven_Design_Cpp_Process.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">C++</a>
+        <a class="repoLinks" href="Spec_Driven_Design_Rust_Process.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Rust</a>
+        <a class="repoLinks" href="Spec_Driven_Design_CSharp_Process.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">C#</a>
+        <a class="repoLinks" href="Spec_Driven_Design_Python_Process.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Python</a>
+        <a class="repoLinks" href="Spec_Driven_Design_Context.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">References</a>
+      </div>
+    </header>
+
+    <div class="indent">
+      <div class="synopsis">
+        <strong>Synopsis:</strong><br>
+        <t-b>
+          This page describes <code>Fixture/</code>, the one test artifact every TextFinder
+          implementation is required to pass, per Spec_TextFinder.md Section 6.2.
+          <ul>
+            <li>It holds an 11-file test tree, a list of 31 command lines, and one file of expected
+              stdout for each command line.</li>
+            <li>A test runner executes each command line against the tree and compares the bytes
+              TextFinder writes to stdout, and its exit code, with the recorded answer.</li>
+            <li>All four integration suites - C++, Rust, C#, and Python - run it, and all four
+              pass every case on Windows as of 12/10/2026.</li>
+          </ul>
+        </t-b>
+      </div>
+
+      <indent-blocks>
+        <details>
+          <summary class="labelStyle darkItem">Page Summary</summary>
+          <t-b>
+            Section 1 lists the five things in the folder. Section 2 follows one case from its line
+            in <code>cases.txt</code> to a pass or a failure, with the actual input bytes and the
+            actual expected output. Sections 3 and 4 list the 11 files of the test tree and all 31
+            cases, each with what it checks.
+          </t-b>
+          <t-b>
+            Section 5 gives the comparison rules: stdout is compared as bytes, a case that walks a
+            directory is compared as a set of lines, and stderr is never compared. Section 6 names
+            the defects the fixture catches that each implementation's own tests miss, and Section 7
+            names what it does not cover.
+          </t-b>
+          <t-b>
+            Section 8 shows where the fixture is used: the four integration suites that drive it,
+            how each one launches its program and reads stdout, and the Python loop as a complete
+            example of a runner.
+          </t-b>
+        </details>
+      </indent-blocks>
+
+      <a id="folder"></a>
+      <h3>1. &nbsp;What Is in the Folder</h3>
+      <t-b>
+        <code>Fixture/</code> sits at the project root, beside <code>Spec_TextFinder.md</code>, and
+        holds five things:
+      </t-b>
+      <table>
+        <colgroup>
+          <col style="width:14rem;" />
+          <col style="width:40rem;" />
+        </colgroup>
+        <tr>
+          <th class="darkItem">Item</th>
+          <th class="darkItem">What it holds</th>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>tree/</code></td>
+          <td class="lightItem">11 small files, 148 bytes in all, each built to trigger one rule of the specification</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>cases.txt</code></td>
+          <td class="lightItem">31 cases, one per line, each naming a command line and the exit code it must return</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>expected/</code></td>
+          <td class="lightItem">31 files, <code>expected/&lt;case&gt;.txt</code>, each holding the exact stdout one case must produce</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>Fixture.md</code></td>
+          <td class="lightItem">The rules: what each tree file is for, the case format, the comparison rule, and where the expected files came from</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>.gitattributes</code></td>
+          <td class="lightItem"><code>* -text</code>, which stops git rewriting line endings in the folder on a Windows checkout</td>
+        </tr>
+      </table>
+      <t-b>
+        The <code>.gitattributes</code> line matters more than its size suggests. Without it, git on
+        Windows converts <code>tree/alpha.txt</code>'s LF endings to CRLF on checkout, and three
+        cases fail for a reason that has nothing to do with TextFinder.
+      </t-b>
+
+      <a id="onecase"></a>
+      <h3>2. &nbsp;One Case, Start to Finish</h3>
+      <t-b>
+        Take the case named <code>lf-detail</code>. Its line in <code>cases.txt</code> has four
+        fields separated by <code>|</code> - name, comparison mode, exit code, arguments:
+      </t-b>
+<pre><code class="language-text">lf-detail|ordered|0|/P tree/alpha.txt /r . /n true /L true</code></pre>
+      <t-b>
+        The input is <code>tree/alpha.txt</code>, 17 bytes: three words, each followed by an LF.
+      </t-b>
+<pre><code class="language-text">a l p h a \n b e t a \n g a m m a \n</code></pre>
+      <t-b>
+        The runner sets its working directory to <code>Fixture/</code> and runs the implementation
+        with the case's arguments. For Python that is:
+      </t-b>
+<pre><code class="language-text">python -m python_textfinder_entry /P tree/alpha.txt /r . /n true /L true</code></pre>
+      <t-b>
+        <code>expected/lf-detail.txt</code> holds the 82 bytes stdout must contain: the path line,
+        one detail line per matching line carrying its number and text, and the run summary.
+      </t-b>
+<pre><code class="language-text">tree/alpha.txt
+  1 - alpha
+  2 - beta
+  3 - gamma
+accessed 1 files, 0 directories</code></pre>
+      <t-b>
+        The runner then makes two checks, and the case passes only if both hold:
+      </t-b>
+      <t-b>
+        <ol class="tight">
+          <li>The exit code is <code>0</code>, the case's third field.</li>
+          <li>Stdout is byte-for-byte equal to <code>expected/lf-detail.txt</code>, because the mode
+            is <code>ordered</code>.</li>
+        </ol>
+      </t-b>
+      <t-b>
+        Here is how it fails. Suppose an implementation on Windows lets its runtime write CRLF line
+        endings. Its stdout is then 87 bytes instead of 82, with a CR before each of the five LFs.
+        Every character a reader sees is the same, and a test that reads stdout as text and splits
+        it into lines would pass. The byte comparison fails, and Spec_TextFinder.md Section 3.4,
+        which requires a single LF on every platform, is the rule it enforces.
+      </t-b>
+
+      <a id="tree"></a>
+      <h3>3. &nbsp;The Test Tree</h3>
+      <t-b>
+        Each file exists to reach at least one rule of Spec_TextFinder.md Sections 3.2, 3.3, or 5.
+        The byte column is exact; several files are only a few characters long.
+      </t-b>
+      <table>
+        <colgroup>
+          <col style="width:13rem;" />
+          <col style="width:4rem;" />
+          <col style="width:15rem;" />
+          <col style="width:22rem;" />
+        </colgroup>
+        <tr>
+          <th class="darkItem">File</th>
+          <th class="darkItem">Bytes</th>
+          <th class="darkItem">Content</th>
+          <th class="darkItem">Rule it reaches</th>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>alpha.txt</code></td>
+          <td class="lightItem">17</td>
+          <td class="lightItem"><code>alpha\nbeta\ngamma\n</code></td>
+          <td class="lightItem">The ordinary case: three LF-terminated lines</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>crlf.txt</code></td>
+          <td class="lightItem">10</td>
+          <td class="lightItem"><code>one\r\ntwo\r\n</code></td>
+          <td class="lightItem">CRLF is one terminator, and no CR stays on the line text (Section 3.3)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>cr.md</code></td>
+          <td class="lightItem">7</td>
+          <td class="lightItem"><code>one\rtwo</code></td>
+          <td class="lightItem">A bare CR ends a line, and a last line with no terminator still counts (Section 3.3)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>empty.txt</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">nothing</td>
+          <td class="lightItem">A zero-size file is counted in the summary but prints no block (Sections 3.3, 3.6)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>bom.txt</code></td>
+          <td class="lightItem">14</td>
+          <td class="lightItem">UTF-8 BOM, then <code>alpha\nbeta\n</code></td>
+          <td class="lightItem">The BOM is not part of line 1 (Section 3.3)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>binary.bin</code></td>
+          <td class="lightItem">3</td>
+          <td class="lightItem">bytes <code>00 01 02</code></td>
+          <td class="lightItem">A NUL byte marks a binary file, which is skipped (Section 3.3)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>invalid.txt</code></td>
+          <td class="lightItem">8</td>
+          <td class="lightItem">bytes <code>FF FE</code>, then <code> alpha</code></td>
+          <td class="lightItem">Invalid UTF-8 with no NUL, so only the UTF-8 test rejects it (Section 3.3)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>.gitignore</code></td>
+          <td class="lightItem">71</td>
+          <td class="lightItem">one comment line</td>
+          <td class="lightItem">A dot-file has extension <code>gitignore</code> and is searched like any other (Section 5)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>noext</code></td>
+          <td class="lightItem">6</td>
+          <td class="lightItem"><code>alpha\n</code></td>
+          <td class="lightItem">No extension: searched only when <code>/p</code> is empty (Section 5)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>sub/deep.txt</code></td>
+          <td class="lightItem">6</td>
+          <td class="lightItem"><code>alpha\n</code></td>
+          <td class="lightItem">One level down, reached only when <code>/s</code> is <code>true</code> (Section 3.2)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>build/pruned.txt</code></td>
+          <td class="lightItem">6</td>
+          <td class="lightItem"><code>alpha\n</code></td>
+          <td class="lightItem">Under <code>build</code>, a skip-list name: pruned below a root, searched when <code>build</code> is the root (Section 3.2)</td>
+        </tr>
+      </table>
+      <t-b>
+        The <code>default-tree</code> case shows several of these rules at once. It runs
+        <code>/P tree</code> with every other switch at its default, and its expected output, stored
+        sorted, is:
+      </t-b>
+<pre><code class="language-text">accessed 10 files, 2 directories
+tree/.gitignore
+tree/alpha.txt
+tree/binary.bin
+tree/bom.txt
+tree/cr.md
+tree/crlf.txt
+tree/invalid.txt
+tree/noext
+tree/sub/deep.txt</code></pre>
+      <t-b>
+        Nine paths print, but the summary counts 10 files. The tenth is <code>empty.txt</code>:
+        counted, never printed. <code>build/pruned.txt</code> is neither printed nor counted, since
+        the walk never enters <code>build</code>, and the 2 directories are <code>tree</code> and
+        <code>tree/sub</code>. <code>binary.bin</code> and <code>invalid.txt</code> do print, which
+        looks wrong and is not: with the default expression and no <code>/n</code> or
+        <code>/L</code>, Section 3.3 reports every non-empty file without opening it, and accepts
+        that cost for the speed.
+      </t-b>
+
+      <a id="cases"></a>
+      <h3>4. &nbsp;The 31 Cases</h3>
+      <t-b>
+        Every case runs from <code>Fixture/</code>, so <code>tree/...</code> paths resolve to the
+        test tree. Cases that exit 1 have an empty expected stdout unless the table says otherwise.
+      </t-b>
+      <table>
+        <colgroup>
+          <col style="width:15rem;" />
+          <col style="width:15rem;" />
+          <col style="width:3rem;" />
+          <col style="width:21rem;" />
+        </colgroup>
+        <tr>
+          <th class="darkItem">Case</th>
+          <th class="darkItem">Arguments</th>
+          <th class="darkItem">Exit</th>
+          <th class="darkItem">What it checks</th>
+        </tr>
+        <tr><td class="lightItem group" colspan="4">Command line, help, and diagnostics</td></tr>
+        <tr>
+          <td class="lightItem"><code>bare</code></td>
+          <td class="lightItem">(none)</td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">No switches prints the nine-line option listing and searches nothing (Section 3.1)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>help</code></td>
+          <td class="lightItem"><code>/H true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">The 22-line help text, byte for byte (Section 5.1)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>help-outranks-bad-regex</code></td>
+          <td class="lightItem"><code>/H true /r (</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Help wins over an expression that will not compile (Section 5.4)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>help-outranks-verbose</code></td>
+          <td class="lightItem"><code>/H true /v true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Help prints alone, with no option listing (Section 5.4)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>verbose-listing</code></td>
+          <td class="lightItem"><code>/P tree/sub /v true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">The listing prints first, then the search runs (Section 5.3)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>invalid-regex</code></td>
+          <td class="lightItem"><code>/r (</code></td>
+          <td class="lightItem">1</td>
+          <td class="lightItem">The option listing still reaches stdout, showing the bad expression (Section 5.2)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>invalid-regex-with-verbose</code></td>
+          <td class="lightItem"><code>/v true /r (</code></td>
+          <td class="lightItem">1</td>
+          <td class="lightItem">The listing prints once, not twice (Section 5.2)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>not-a-switch</code></td>
+          <td class="lightItem"><code>tree</code></td>
+          <td class="lightItem">1</td>
+          <td class="lightItem">A token with no <code>/</code> or <code>-</code>; stdout stays empty (Section 5.2)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>unrecognized-switch</code></td>
+          <td class="lightItem"><code>/Z x</code></td>
+          <td class="lightItem">1</td>
+          <td class="lightItem">An undefined switch letter; stdout stays empty</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>missing-argument</code></td>
+          <td class="lightItem"><code>/r</code></td>
+          <td class="lightItem">1</td>
+          <td class="lightItem">A switch with no value after it; stdout stays empty</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>invalid-boolean</code></td>
+          <td class="lightItem"><code>/s yes</code></td>
+          <td class="lightItem">1</td>
+          <td class="lightItem">A boolean that is not <code>true</code> or <code>false</code>; stdout stays empty</td>
+        </tr>
+        <tr><td class="lightItem group" colspan="4">Selection and traversal</td></tr>
+        <tr>
+          <td class="lightItem"><code>default-tree</code></td>
+          <td class="lightItem"><code>/P tree</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Pruning, counting, and the no-content case, shown in Section 3 above</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>ext-txt</code></td>
+          <td class="lightItem"><code>/P tree /p txt</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">The extension filter: 6 files counted, 5 printed, <code>empty.txt</code> the silent one</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>dot-file</code></td>
+          <td class="lightItem"><code>/P tree /p gitignore</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>.gitignore</code> matches extension <code>gitignore</code></td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>no-recurse</code></td>
+          <td class="lightItem"><code>/P tree /s false</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>sub/deep.txt</code> drops out; 1 directory counted</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>skip-list-never-prunes-a-root</code></td>
+          <td class="lightItem"><code>/P tree/build</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">A root named <code>build</code> is searched anyway (Section 3.2)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>two-roots-one-summary</code></td>
+          <td class="lightItem"><code>/P tree/sub /P tree/sub</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Each root is walked; one summary counts both visits: 2 files, 2 directories (Section 3.6)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>missing-root</code></td>
+          <td class="lightItem"><code>/P tree/absent</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>cannot open tree/absent</code>, then a zero summary, and still exit 0 (Section 3.4)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>root-is-a-file-filtered-out</code></td>
+          <td class="lightItem"><code>/P tree/alpha.txt /p md</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">A file root that <code>/p</code> excludes prints only <code>accessed 0 files, 0 directories</code></td>
+        </tr>
+        <tr><td class="lightItem group" colspan="4">Line endings</td></tr>
+        <tr>
+          <td class="lightItem"><code>lf-detail</code></td>
+          <td class="lightItem"><code>/P tree/alpha.txt /r . /n true /L true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">LF lines; walked through in Section 2</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>crlf-detail</code></td>
+          <td class="lightItem"><code>/P tree/crlf.txt /r . /n true /L true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Two lines, <code>one</code> and <code>two</code>, with no CR left on either</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>cr-detail</code></td>
+          <td class="lightItem"><code>/P tree/cr.md /r . /n true /L true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Two lines from a bare CR and an unterminated tail</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>bom-stripped</code></td>
+          <td class="lightItem"><code>/P tree/bom.txt /r ^alpha /L true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>^alpha</code> matches line 1, which fails if the BOM stays on it</td>
+        </tr>
+        <tr><td class="lightItem group" colspan="4">Output form</td></tr>
+        <tr>
+          <td class="lightItem"><code>line-numbers-only</code></td>
+          <td class="lightItem"><code>/P tree/alpha.txt /r beta /n true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Detail line is <code>&nbsp;&nbsp;2</code>: number alone, two-space indent (Section 3.4)</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>matched-line-only</code></td>
+          <td class="lightItem"><code>/P tree/alpha.txt /r beta /L true</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Detail line is <code>&nbsp;&nbsp;beta</code>: text alone</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>first-match-ends-the-file</code></td>
+          <td class="lightItem"><code>/P tree/alpha.txt /r a</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">All three lines hold <code>a</code>, but with no <code>/n</code> or <code>/L</code> the path prints once and nothing else</td>
+        </tr>
+        <tr><td class="lightItem group" colspan="4">Admission tests and announcements</td></tr>
+        <tr>
+          <td class="lightItem"><code>binary-skipped</code></td>
+          <td class="lightItem"><code>/P tree/binary.bin /r alpha /h false</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>skipped tree/binary.bin</code>: the NUL test</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>invalid-utf8-skipped</code></td>
+          <td class="lightItem"><code>/P tree/invalid.txt /r alpha /h false</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>skipped tree/invalid.txt</code>: the UTF-8 test</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>empty-file-searched</code></td>
+          <td class="lightItem"><code>/P tree/empty.txt /r alpha /h false</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem"><code>searched tree/empty.txt</code>: an empty file is searched, not skipped</td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>searched-announcements</code></td>
+          <td class="lightItem"><code>/P tree /p txt /r no-such-text /h false</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Every examined file announces itself exactly once: five <code>searched</code>, one <code>skipped</code></td>
+        </tr>
+        <tr>
+          <td class="lightItem"><code>hide-true-leaves-only-blocks</code></td>
+          <td class="lightItem"><code>/P tree /p txt /r alpha</code></td>
+          <td class="lightItem">0</td>
+          <td class="lightItem">Under the default <code>/h true</code>, files that matched nothing are silent</td>
+        </tr>
+      </table>
+      <t-b>
+        Three of these exist because a review found the rule unsettled or easy to lose, per
+        <code>Fixture.md</code>: <code>help-outranks-bad-regex</code> and
+        <code>help-outranks-verbose</code> hold the resolution order of Section 5.4, and
+        <code>skip-list-never-prunes-a-root</code> holds a one-sentence exemption in Section 3.2.
+      </t-b>
+
+      <a id="compare"></a>
+      <h3>5. &nbsp;How a Runner Compares</h3>
+      <t-b>
+        Each case names one of two modes in its second field.
+      </t-b>
+      <t-b>
+        <ul class="tight">
+          <li><strong><code>ordered</code></strong> - stdout must equal the expected file byte for
+            byte. 25 cases use it: every case whose output has only one possible order, such as a
+            single-file root, a listing, the help text, or an empty stdout.</li>
+          <li><strong><code>unordered</code></strong> - the runner sorts the lines of stdout and
+            compares them with the expected file, which is stored sorted. 6 cases use it: the ones
+            that walk a directory, whose entry order Section 3.2 leaves to the platform. Sorting
+            would hide the run summary's position, so the runner also checks that the last line
+            emitted, before sorting, begins <code>accessed </code>.</li>
+        </ul>
+      </t-b>
+      <t-b>
+        That is why <code>default-tree</code>'s expected file in Section 3 starts with the summary:
+        <code>accessed</code> sorts ahead of <code>tree/</code>. In the real output it comes last.
+      </t-b>
+      <t-b>
+        Four rules hold in both modes:
+      </t-b>
+      <t-b>
+        <ul class="tight">
+          <li><strong>Stdout is compared as bytes.</strong> A CR the runtime inserted is a failure,
+            as Section 2 shows. Every runner also asserts outright that stdout holds no CR.</li>
+          <li><strong>One substitution comes first.</strong> Section 5.1 lets each implementation
+            put its own executable name in the help text's usage line, so
+            <code>expected/help.txt</code> and both <code>help-outranks-*</code> files hold the
+            literal placeholder: <code>usage: &lt;executable&gt; [/P path] ...</code>. Before
+            comparing, a runner replaces <code>&lt;executable&gt;</code> in the expected bytes with
+            the name its own Cmdline spec fixes: <code>Cpp_TextFinder</code>,
+            <code>rust_textfinder</code>, <code>CSharp_TextFinder</code>, or
+            <code>Python_TextFinder</code>. <code>Fixture.md</code> forbids any other edit to
+            stdout or to the expected bytes.</li>
+          <li><strong>The exit code must match exactly.</strong> <code>0</code> and <code>1</code>
+            are the only values the cases use.</li>
+          <li><strong>Stderr is never read.</strong> <code>not-a-switch</code> expects an empty
+            stdout and exit 1, and says nothing about the diagnostic text, because Section 5.2 leaves
+            that wording to each implementation.</li>
+        </ul>
+      </t-b>
+
+      <a id="catches"></a>
+      <h3>6. &nbsp;What It Catches</h3>
+      <t-b>
+        Each implementation also has its own unit and integration suites, written from the same
+        specifications as its code. The fixture catches what those suites structurally cannot: a
+        test that agrees with its own mistaken code, and two implementations that share one
+        misreading. Five defect classes fall into that gap.
+      </t-b>
+      <table>
+        <colgroup>
+          <col style="width:15rem;" />
+          <col style="width:23rem;" />
+          <col style="width:16rem;" />
+        </colgroup>
+        <tr>
+          <th class="darkItem">Defect</th>
+          <th class="darkItem">Why an implementation's own suite can miss it</th>
+          <th class="darkItem">Cases that catch it</th>
+        </tr>
+        <tr>
+          <td class="lightItem">CRLF on stdout under Windows</td>
+          <td class="lightItem">A test that reads stdout in text mode turns CRLF back into LF. C#'s <code>Console.WriteLine</code> and Python's text-mode stdout both write CRLF on Windows by default.</td>
+          <td class="lightItem">every case, by the byte comparison</td>
+        </tr>
+        <tr>
+          <td class="lightItem">A typo in fixed text</td>
+          <td class="lightItem">The suite checks the help text, listing, or summary against its own copy, and a typo copied into both passes.</td>
+          <td class="lightItem"><code>help</code>, <code>bare</code>, <code>verbose-listing</code>, and every summary line</td>
+        </tr>
+        <tr>
+          <td class="lightItem">A shared misreading of a subtle rule</td>
+          <td class="lightItem">A later implementation written with a sibling in view can copy the sibling's reading, and both suites encode it.</td>
+          <td class="lightItem"><code>cr-detail</code>, <code>bom-stripped</code>, <code>skip-list-never-prunes-a-root</code>, <code>first-match-ends-the-file</code>, the two <code>help-outranks-*</code></td>
+        </tr>
+        <tr>
+          <td class="lightItem">A wrong run-summary count</td>
+          <td class="lightItem">Section 3.6's counting rules are subtle: a zero-size file counts, a file under a pruned directory does not, and a directory that cannot be opened does.</td>
+          <td class="lightItem"><code>default-tree</code>, <code>ext-txt</code>, <code>two-roots-one-summary</code>, <code>missing-root</code></td>
+        </tr>
+        <tr>
+          <td class="lightItem">A disagreement with no tie-breaker</td>
+          <td class="lightItem">Two implementations that differ show only that they differ. The demonstrations assert nothing, and only one of their eleven invocations is comparable path for path.</td>
+          <td class="lightItem">any case: the expected file names which side is wrong</td>
+        </tr>
+      </table>
+
+      <a id="limits"></a>
+      <h3>7. &nbsp;What It Does Not Cover</h3>
+      <t-b>
+        <ul class="tight">
+          <li><strong>Command lines outside the 31.</strong> The fixture checks one example of each
+            rule, not every input. A defect reached only by some other command line passes.</li>
+          <li><strong>Stderr.</strong> Diagnostic wording belongs to each implementation, per
+            Section 5.2, so no case reads it.</li>
+          <li><strong>Directory order.</strong> The <code>unordered</code> mode deliberately
+            ignores it, since Section 3.2 leaves it to the platform.</li>
+          <li><strong>Platforms the suite was not run on.</strong> A runner checks the platform it
+            runs on. Catching a Windows-only or POSIX-only defect takes a run on that platform.
+            Every run recorded so far was on Windows.</li>
+        </ul>
+      </t-b>
+
+      <a id="used"></a>
+      <h3>8. &nbsp;Where It Is Used</h3>
+      <t-b>
+        Spec_TextFinder.md Section 6.2 requires every implementation's integration suite to drive
+        the fixture, and all four do. Each language's <code>*_TextFinder_Structure.md</code> states
+        how, in a Build bullet written before the code per Constitution.md rule 1. Each suite runs
+        when its <code>run_integration_tests.bat</code> runs.
+      </t-b>
+      <table>
+        <colgroup>
+          <col style="width:6rem;" />
+          <col style="width:20rem;" />
+          <col style="width:28rem;" />
+        </colgroup>
+        <tr>
+          <th class="darkItem">Language</th>
+          <th class="darkItem">Where the check lives</th>
+          <th class="darkItem">How it runs the program and reads stdout</th>
+        </tr>
+        <tr>
+          <td class="lightItem"><span class="nowrap">C++</span></td>
+          <td class="lightItem"><code>testSharedFixture</code> in <code>src/Cpp_TextFinder_IntegrationTest.ixx</code>; 85 of 85 checks pass</td>
+          <td class="lightItem">CMake passes the folder as <code>TEXTFINDER_FIXTURE</code>. <code>std::system</code> runs the executable with every argument double-quoted and stdout redirected to a temporary file, read back with <code>std::ios::binary</code></td>
+        </tr>
+        <tr>
+          <td class="lightItem">Rust</td>
+          <td class="lightItem">one <code>#[test]</code> in <code>Rust_Spec_driven_TextFinder_Entry/tests/integration.rs</code>; 23 of 23 tests pass</td>
+          <td class="lightItem"><code>std::process::Command</code> runs the binary <code>env!("CARGO_BIN_EXE_rust_textfinder")</code> names, with the folder, found from <code>CARGO_MANIFEST_DIR</code>, as working directory</td>
+        </tr>
+        <tr>
+          <td class="lightItem">C#</td>
+          <td class="lightItem"><code>RunFixture</code> in <code>test/IntegrationTests.cs</code>; 88 of 88 checks pass</td>
+          <td class="lightItem">A <code>ProcessStartInfo</code> with <code>WorkingDirectory</code> set to the folder; stdout read as raw bytes from <code>StandardOutput.BaseStream</code></td>
+        </tr>
+        <tr>
+          <td class="lightItem">Python</td>
+          <td class="lightItem">class <code>SharedFixture</code> in <code>test/integration_tests.py</code>; 34 of 34 checks pass</td>
+          <td class="lightItem"><code>subprocess.run</code> with <code>cwd</code> set to the folder and <code>capture_output=True</code>, so stdout arrives as bytes</td>
+        </tr>
+      </table>
+      <t-b>
+        One detail in the C++ row shows how easily a runner can test less than it appears to.
+        <code>cmd.exe</code> removes an unquoted <code>^</code>, so without the quoting,
+        <code>bom-stripped</code>'s <code>/r ^alpha</code> would reach the program as
+        <code>/r alpha</code>, and the case would pass whether or not the BOM stayed on line 1.
+      </t-b>
+      <t-b>
+        The Python runner is short enough to read whole. It runs each case from the
+        <code>Fixture/</code> directory, checks the exit code, rejects any CR, and then compares
+        stdout by the case's mode. Its <code>expected</code> helper makes the one substitution of
+        Section 5 as it reads the file:
+      </t-b>
+<pre><code class="language-python">def expected(self, name):
+    with open(os.path.join(FIXTURE, "expected", name + ".txt"), "rb") as source:
+        return source.read().replace(b"&lt;executable&gt;", b"Python_TextFinder")
+</code></pre>
+<pre><code class="language-python">def test_every_case_matches_its_expected_stdout_and_exit_code(self):
+    for name, mode, code, arguments in self.cases:
+        with self.subTest(case=name):
+            result = textfinder(*arguments, cwd=FIXTURE)
+            self.assertEqual(result.code, code, "exit code")
+            self.assertNotIn(b"\r", result.out_bytes, "CR on stdout")
+            expected = self.expected(name)
+            if mode == "ordered":
+                self.assertEqual(result.out_bytes, expected)
+                continue
+            lines = result.out_lines()
+            self.assertEqual(
+                ("\n".join(sorted(lines)) + "\n").encode("utf-8") if lines
+                else b"", expected)
+            self.assertTrue(lines[-1].startswith("accessed "),
+                            "summary must be the last line emitted")</code></pre>
+      <t-b>
+        Until 12/10/2026 only the Python suite ran the fixture, a gap
+        <code>Important_Notes.md</code> recorded as N5. When the C++, Rust, and C# suites were wired
+        in, all 31 cases passed in each on the first correct run, so no implementation and no
+        expected file changed. To confirm the checks can fail, one byte was appended to
+        <code>expected/lf-detail.txt</code>: all four runners failed and named
+        <code>lf-detail</code>, and the file was then restored.
+      </t-b>
+      <t-b>
+        Where the expected files came from still matters for reading a future failure. They were
+        captured from the Python implementation on 2026-09-24 and then checked against
+        Spec_TextFinder.md Sections 3 through 5 case by case, per <code>Fixture.md</code>; nobody
+        derived them independently. So when a run disagrees with a case, the defect is in that
+        implementation or in the expected file, and the specification decides which. If the
+        expected file is wrong, it is regenerated: Constitution.md rule 1 makes the fixture captured
+        output, never a source anything derives from.
+      </t-b>
+      <t-b>
+        The fixture came out of the review recorded on the
+        <a target="_blank" href="Spec_Driven_Design_Python_Process.html">Python Process page</a>.
+        The full case list follows.
+      </t-b>
+
+      <indent-blocks>
+        <details>
+          <summary class="labelStyle darkItem">Fixture/cases.txt</summary>
+<pre><code class="language-text"># Fixture cases. One case per line, four fields separated by |, described in Fixture.md.
+#
+#   name | mode | exit | arguments
+#
+# mode is "ordered" (stdout compared line for line) or "unordered" (stdout compared as a
+# multiset, with the run summary additionally required to be the last line emitted).
+# arguments are separated by single spaces; no case needs an argument holding a space,
+# a comma, or an empty string, so a runner splits on space and needs no quote handling.
+# A blank line and a line whose first character is # are skipped.
+
+bare|ordered|0|
+help|ordered|0|/H true
+help-outranks-bad-regex|ordered|0|/H true /r (
+help-outranks-verbose|ordered|0|/H true /v true
+default-tree|unordered|0|/P tree
+ext-txt|unordered|0|/P tree /p txt
+dot-file|unordered|0|/P tree /p gitignore
+no-recurse|unordered|0|/P tree /s false
+skip-list-never-prunes-a-root|ordered|0|/P tree/build
+lf-detail|ordered|0|/P tree/alpha.txt /r . /n true /L true
+crlf-detail|ordered|0|/P tree/crlf.txt /r . /n true /L true
+cr-detail|ordered|0|/P tree/cr.md /r . /n true /L true
+bom-stripped|ordered|0|/P tree/bom.txt /r ^alpha /L true
+line-numbers-only|ordered|0|/P tree/alpha.txt /r beta /n true
+matched-line-only|ordered|0|/P tree/alpha.txt /r beta /L true
+first-match-ends-the-file|ordered|0|/P tree/alpha.txt /r a
+binary-skipped|ordered|0|/P tree/binary.bin /r alpha /h false
+invalid-utf8-skipped|ordered|0|/P tree/invalid.txt /r alpha /h false
+empty-file-searched|ordered|0|/P tree/empty.txt /r alpha /h false
+searched-announcements|unordered|0|/P tree /p txt /r no-such-text /h false
+hide-true-leaves-only-blocks|unordered|0|/P tree /p txt /r alpha
+missing-root|ordered|0|/P tree/absent
+two-roots-one-summary|ordered|0|/P tree/sub /P tree/sub
+verbose-listing|ordered|0|/P tree/sub /v true
+root-is-a-file-filtered-out|ordered|0|/P tree/alpha.txt /p md
+not-a-switch|ordered|1|tree
+unrecognized-switch|ordered|1|/Z x
+missing-argument|ordered|1|/r
+invalid-boolean|ordered|1|/s yes
+invalid-regex|ordered|1|/r (
+invalid-regex-with-verbose|ordered|1|/v true /r (</code></pre>
+        </details>
+      </indent-blocks>
+
+    </div>
+    <spacer-25></spacer-25>
+  </content-block>
+  <div style="height:15rem;"></div>
+
+  <a id="bottom"></a>
+  <div id="bottomMenu">
+    <div id="keys" class="hidden"></div>
+    <div id="sections" class="hidden">
+      <div class="darkItem listheader" onclick="toggleSections()">Sections</div>
+      <div class="menuBody">
+        <a href="#top">top</a>
+        <menu-elem class="secElem"><a href="#folder">folder</a></menu-elem>
+        <menu-elem class="secElem"><a href="#onecase">one case</a></menu-elem>
+        <menu-elem class="secElem"><a href="#tree">tree</a></menu-elem>
+        <menu-elem class="secElem"><a href="#cases">cases</a></menu-elem>
+        <menu-elem class="secElem"><a href="#compare">compare</a></menu-elem>
+        <menu-elem class="secElem"><a href="#catches">catches</a></menu-elem>
+        <menu-elem class="secElem"><a href="#limits">limits</a></menu-elem>
+        <menu-elem class="secElem"><a href="#used">used</a></menu-elem>
+        <a href="#bottom">bottom</a>
+      </div>
+    </div>
+    <div id="pages" class="hidden"></div>
+    <div id="url" class="hidden">url</div>
+    <div id="goto" class="hidden">url</div>
+  </div>
+  <script src="js/SpecDrivenContextPages.js"></script>
+  <script>buildPages()</script>
+  <script>createSiteNavMenu('goto')</script>
+  <script src="../js/link-nav.js" defer></script>
+  <script>
+    setCookie('#pages', 5, 10);
+  </script>
+</body>
+</html>

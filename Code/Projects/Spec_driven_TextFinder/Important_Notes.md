@@ -79,10 +79,40 @@ That test was the gap in every thread. Each suite already held a trim case and a
 
 ## N5 — The shared fixture is wired into Python only
 
-**Status:** open. **Affects:** §6.2 and the integration suite of each implementation. **Added:** 2026-09-24.
+**Status:** **closed** — all four integration suites drive the fixture. **Affects:** §6.2 and the integration suite of each implementation. **Added:** 2026-09-24. **Closed:** 2026-12-10.
 
 [Fixture/](Fixture/) holds one canonical tree, a set of command lines, and the stdout and exit code each is required to produce. §6.2 describes it. Its purpose is to give the four implementations one artifact to agree with, in place of agreeing with each other — a shared misreading of §3 through §5 is invisible when the only check is one implementation against another, and a disagreement between two gives no evidence about which is wrong.
 
 The Python integration suite drives it. The C++, Rust, and C# suites do not yet. Until they do, the fixture is a regression check for one implementation rather than the cross-implementation check it exists to be.
 
 The expected outputs were captured from the Python implementation and reviewed against §3 through §5 rather than derived independently, which [Fixture/Fixture.md](Fixture/Fixture.md) states plainly. That makes them weaker evidence than a hand-written artifact would be, and stronger than no artifact: a second implementation run against them either agrees, or finds a defect in one of the two.
+
+**How it closed.** N6 was settled first, so no runner needed a private workaround for the help text's executable name. Each of `Cpp_TextFinder_Structure.md`, `Rust_TextFinder_Structure.md`, and `CSharp_TextFinder_Structure.md` then gained a Build bullet stating how its integration suite drives the fixture, ahead of the code per [Constitution.md](Constitution.md) rule 1, and each suite gained the check:
+
+- **C++** — `testSharedFixture` in `Cpp_TextFinder_IntegrationTest.ixx`, given the folder by CMake as `TEXTFINDER_FIXTURE`. It runs the executable through `std::system` with every argument double-quoted, because `cmd.exe` strips an unquoted `^`: `bom-stripped`'s `/r ^alpha` would otherwise reach the program as `/r alpha` and pass whether or not the BOM stayed on line 1. 85 of 85 checks pass.
+- **Rust** — one `#[test]` in `tests/integration.rs`, locating the folder from `CARGO_MANIFEST_DIR`. 23 of 23 tests pass.
+- **C#** — `RunFixture` in `test/IntegrationTests.cs`, reading stdout from `StandardOutput.BaseStream` so no decoding hides a CR. 88 of 88 checks pass.
+
+All 31 cases passed in all three on the first run that compared correctly. None of the three implementations disagreed with a case, so none of the expected files changed.
+
+One correction surfaced along the way: the Rust help text names the program `rust_textfinder`, per [Spec_Rust_TextFinder_Cmdline.md](Rust_Spec_driven_TextFinder/Rust_Spec_driven_Cmdline/Spec_Rust_TextFinder_Cmdline.md), not `Rust_TextFinder`. Fixture.md's name list was corrected, and it now names each Cmdline spec as the authority.
+
+**Verified that the check bites.** One byte appended to `expected/lf-detail.txt` made all four runners fail and name `lf-detail`; the file was then restored byte for byte. Windows only: no run on POSIX has been made.
+
+---
+
+## N6 — Three fixture cases carry the Python executable name
+
+**Status:** **closed** — the rule below landed in Fixture.md, the three expected files, and the Python runner. **Affects:** [Fixture/Fixture.md](Fixture/Fixture.md), three expected files, and any runner wired in under N5. **Found:** 2026-12-10, while writing the Fixture reference page. **Closed:** 2026-12-10.
+
+`expected/help.txt`, `expected/help-outranks-bad-regex.txt`, and `expected/help-outranks-verbose.txt` each open with the line
+
+    usage: Python_TextFinder [/P path] [/p "ext, ext"] [/r regex] ...
+
+§5.1 makes `<executable>` the one substitution an implementation makes in the help text, so the C++ build prints `usage: Cpp_TextFinder ...`, and Rust and C# print their own names. A C++, Rust, or C# runner comparing stdout as bytes, as Fixture.md requires, fails all three cases on that line alone, with nothing wrong in the implementation. Fixture.md's comparison rule does not mention the substitution, so each runner would invent its own way round it. No other expected file names an executable.
+
+**The rule this should become.** The three files hold the literal `<executable>` where they now hold `Python_TextFinder`, mirroring §5.1's own text, and Fixture.md's comparison rule states that a runner replaces `<executable>` with its implementation's executable name in the expected bytes before comparing. The Python runner takes the same step, so all four runners compare the same way.
+
+**Why it mattered.** It blocked N5: the first of the three remaining runners to drive the fixture would have hit it. Settling it first kept that runner from encoding a private workaround.
+
+**How it closed.** The three expected files now open `usage: <executable> ...`. Fixture.md gained a paragraph, "One substitution precedes the comparison," fixing the four names and forbidding any other edit to stdout or the expected bytes. `Python_TextFinder_Structure.md` gained a bullet stating how its integration suite drives the fixture, and the suite's `expected()` helper now replaces `<executable>` with `Python_TextFinder` before comparing; the suite passes all 34 checks.

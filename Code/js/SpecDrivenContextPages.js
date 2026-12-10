@@ -15,6 +15,7 @@ function buildPages() {
       <a href='LLM_CLI.html'>2. CLI</a>\
       <a href='LLM_Agents.html'>3. Agents</a>\
       <a href='Spec_Driven_Design_Project_Tree.html'>4. Project Tree</a>\
+      <a href='Spec_Driven_Design_Fixture.html'>5. Fixture</a>\
       </div>\
     <div style='height:0.5em;'></div>";
   }

@@ -30,8 +30,11 @@ target_compile_features(Cpp_TextFinder_IntegrationTest PUBLIC cxx_std_23)
 
 add_executable(Cpp_TextFinder_IntegrationTest_Driver src/Cpp_TextFinder_IntegrationTest_Driver.cpp)
 target_link_libraries(Cpp_TextFinder_IntegrationTest_Driver PRIVATE Cpp_TextFinder_IntegrationTest)
+get_filename_component(FIXTURE_ROOT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../Fixture" ABSOLUTE)
 target_compile_definitions(Cpp_TextFinder_IntegrationTest_Driver
-  PRIVATE TEXTFINDER_EXE="$<TARGET_FILE:Cpp_TextFinder>")
+  PRIVATE
+    TEXTFINDER_EXE="$<TARGET_FILE:Cpp_TextFinder>"
+    TEXTFINDER_FIXTURE="${FIXTURE_ROOT_PATH}")
 add_dependencies(Cpp_TextFinder_IntegrationTest_Driver Cpp_TextFinder)
 
 add_test(NAME IntegrationTest COMMAND Cpp_TextFinder_IntegrationTest_Driver)

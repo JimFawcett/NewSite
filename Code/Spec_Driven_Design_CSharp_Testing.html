@@ -85,7 +85,7 @@
   <div id="about" class="hidden" onclick="toggleAbout()">
     Spec_Driven_Design_CSharp_Testing.html<br />
     copyright &copy; James Fawcett<br />
-    Revised: 09/16/2026
+    Revised: 12/10/2026
   </div>
 
   <content-block>
@@ -94,7 +94,7 @@
         href="https://github.com/JimFawcett/NewSite/tree/main/Code/Projects/Spec_driven_TextFinder/CSharp_Spec_driven_TextFinder">Spec-Driven</a>
       <div id="pagetitle" class="header">
         <h2 id="title">Spec-Driven C#: Testing</h2>
-        <h4 class="indent" id="subtitle">four suites, 174 checks, and no dotnet test</h4>
+        <h4 class="indent" id="subtitle">four suites, 206 checks, the shared fixture, and no dotnet test</h4>
       </div>
       <div class="header" style="position:relative; padding:0.0em 0em 0.25em 0em; margin-top:0.05em; border:2px solid var(--dark);">
         <a class="repoLinks" href="Spec_Driven_Design_Introduction.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Process</a>
@@ -115,8 +115,8 @@
           three libraries, one integration suite driving the built executable.
           <ul>
             <li>
-              174 checks, each one a named claim. Comparable with the C++ page's 153 assertions and
-              not with the Rust page's 89 tests.
+              206 checks, each one a named claim. 32 of them run the shared fixture's 31 cases,
+              the same cases the C++, Rust, and Python suites run.
             </li>
             <li>
               Suites sort emitted lines before comparing wherever more than one directory entry is
@@ -133,7 +133,9 @@
             The integration suite drives the built executable because the binary's behavior is its
             startup sequence, exit codes, and stream routing, none of which a test can exercise
             without running it. Two of its checks read stdout as bytes and assert that no CR and no
-            byte-order mark reach it.
+            byte-order mark reach it. 32 more run the shared fixture: 31 command lines whose exact
+            stdout and exit code every implementation must reproduce, plus a check that all 31 were
+            read.
           </t-b>
           <t-b>
             The parent's dependency rule bars a third-party test framework, which rules out the way
@@ -175,15 +177,22 @@
           <summary class="labelStyle darkItem">Page_Tree_CSharp_Testing.md</summary>
 <div class="mdview">
 <h2>Page Tree — Spec-Driven C#: Testing</h2>
-<p><code>Spec_Driven_Design_CSharp_Testing.html</code> cites 6 files. The tree below places each one under <code>Spec_driven_TextFinder/</code>, the highest directory holding a cited file. A directory holding none of them does not appear.</p>
+<p><code>Spec_Driven_Design_CSharp_Testing.html</code> cites 10 files. The tree below places each one under <code>Spec_driven_TextFinder/</code>, the highest directory holding a cited file. A directory holding none of them does not appear.</p>
 <pre><code class="language-text">Spec_driven_TextFinder/
 ├── Page_Structure.md
 ├── Spec_TextFinder.md
-└── CSharp_Spec_driven_TextFinder/
-    ├── CSharp_TextFinder_Structure.md
-    ├── run_demo.bat
-    ├── run_integration_tests.bat
-    └── run_unit_tests.bat
+├── CSharp_Spec_driven_TextFinder/
+│   ├── CSharp_TextFinder_Structure.md
+│   ├── run_demo.bat
+│   ├── run_integration_tests.bat
+│   └── run_unit_tests.bat
+└── Fixture/
+    ├── Fixture.md
+    ├── cases.txt
+    ├── expected/
+    │   └── lf-detail.txt
+    └── tree/
+        └── alpha.txt
 </code></pre>
 </div>
         </details>
@@ -231,16 +240,18 @@
         </tr>
         <tr>
           <td class="lightItem">Integration</td>
-          <td class="lightItem">56</td>
-          <td class="lightItem">The executable end to end: exit codes, stream routing, <code>/H</code>, the bare command line, the <code>/v</code> ordering, separator normalization, the absence of a BOM, and all seven usage diagnostics</td>
+          <td class="lightItem">88</td>
+          <td class="lightItem">The executable end to end: exit codes, stream routing, <code>/H</code>, the bare command line, the <code>/v</code> ordering, separator normalization, the absence of a BOM, and all seven usage diagnostics in 56 checks of its own, then the 31 cases of the shared fixture and a check that all 31 were read</td>
         </tr>
       </table>
       <t-b>
-        174 checks in total, each one a named claim. The counts are comparable with the
-        <a target="_blank" href="Spec_Driven_Design_Cpp_Testing.html">C++ suites'</a> 153 assertions
+        206 checks in total, each one a named claim. The counts are comparable with the
+        <a target="_blank" href="Spec_Driven_Design_Cpp_Testing.html">C++ suites'</a> assertions
         and not with the <a target="_blank" href="Spec_Driven_Design_Rust_Testing.html">Rust
-        suites'</a> 89 tests, since a Rust <code>#[test]</code> holds as many assertions as its
-        claim needs and a check here is one assertion with one name.
+        suites'</a> tests, since a Rust <code>#[test]</code> holds as many assertions as its
+        claim needs and a check here is one assertion with one name. The shared fixture shows the
+        difference plainly: Rust runs its 31 cases as one test, and this suite runs them as 31
+        named checks.
       </t-b>
       <t-b>
         Two suites deserve a note on what they prove beyond their counts. The Dirnav suite builds a
@@ -249,13 +260,14 @@
         same constraint the real sink does and so shows that the generic parameter binds to any
         implementation of the interface. The Output suite cannot read stdout back, since the sink
         owns the only writer over it, so it checks what does not depend on reading the stream and
-        leaves the bytes to Section 5.
+        leaves the bytes to Section 6.
       </t-b>
       <t-b>
         The Dirnav and integration suites sort emitted lines before comparing wherever more than one
         directory entry is involved, because &sect;3.2 leaves the order of a directory's entries to
         the filesystem. A suite that compared unsorted output would be asserting a property the
-        specification declines to guarantee.
+        specification declines to guarantee. The fixture's <code>unordered</code> cases apply the
+        same rule, and Section 4 describes how.
       </t-b>
 
       <a id="harness"></a>
@@ -401,7 +413,7 @@
         <code>:hold</code> subroutine, it comes last, and it does not change the exit code - a
         <code>pause</code> leaves <code>ERRORLEVEL</code> untouched, and the runner returns its
         failure count explicitly in any case. Setting <code>TEXTFINDER_NO_PAUSE</code> to a
-        non-empty value suppresses it, which is how the captures in Sections 4 and 5 were taken and
+        non-empty value suppresses it, which is how the captures in Sections 5 and 6 were taken and
         how the demonstration of &sect;7.5 is recaptured.
       </t-b>
       <t-b>
@@ -411,15 +423,68 @@
         capture carries.
       </t-b>
 
-      <a id="unitoutput"></a>
-      <h3>4. &nbsp;Unit Suite Output</h3>
+      <a id="fixture"></a>
+      <h3>4. &nbsp;The Shared Fixture</h3>
       <t-b>
-        Captured 2026-09-16 from <code>run_unit_tests.bat</code>. Each suite names every check,
+        Spec_TextFinder.md &sect;6.2 requires every implementation's integration suite to drive
+        <code>Fixture/</code>, the project's one shared test artifact: an 11-file test tree,
+        <code>cases.txt</code> with 31 command lines, and <code>expected/&lt;case&gt;.txt</code>
+        holding the exact stdout each must produce. <code>Fixture/Fixture.md</code> fixes how a
+        runner compares, and the
+        <a target="_blank" href="Spec_Driven_Design_Fixture.html">Fixture page</a> describes every
+        file and case. The integration suite runs it last, after its own 56 checks, from one method,
+        <code>RunFixture</code>.
+      </t-b>
+      <t-b>
+        <ol class="tight">
+          <li><strong>Find the folder.</strong> <code>SolutionRoot()</code> walks up from the
+            suite's assembly to <code>CSharp_Spec_driven_TextFinder/</code>, the same helper that
+            locates the executable, and the fixture is that folder's sibling:
+            <code>SolutionRoot().Parent</code> joined with <code>Fixture</code>.</li>
+          <li><strong>Read the cases.</strong> Each non-blank line of <code>cases.txt</code> that
+            does not start with <code>#</code> splits on <code>|</code> into name, mode, exit code,
+            and arguments, and the arguments split on spaces. One check,
+            <code>fixture: cases.txt holds at least 31 cases</code>, fails if the file was cut
+            short.</li>
+          <li><strong>Prepare the expected bytes.</strong> The suite reads
+            <code>expected/&lt;case&gt;.txt</code> and replaces <code>&lt;executable&gt;</code> with
+            <code>CSharp_TextFinder</code>, the name &sect;5.1 substitutes in the help text. Only
+            the three help cases hold the placeholder.</li>
+          <li><strong>Run the executable.</strong> The same <code>Invoke</code> the suite's own
+            checks use starts a <code>ProcessStartInfo</code> whose <code>WorkingDirectory</code> is
+            <code>Fixture/</code>, so a case's <code>/P tree/alpha.txt</code> resolves to the test
+            tree. Arguments go through <code>ArgumentList</code>, so no shell sees them, and stdout
+            is copied from <code>StandardOutput.BaseStream</code> as raw bytes, so no decoding hides
+            a CR.</li>
+          <li><strong>Compare.</strong> The exit code must equal the case's, and stdout must hold no
+            0x0D byte. An <code>ordered</code> case then compares the raw bytes whole. An
+            <code>unordered</code> case first requires the last line emitted to begin
+            <code>accessed </code>, the run summary &sect;3.6 puts last, then sorts the lines with
+            <code>StringComparer.Ordinal</code> and compares them with the expected file, which is
+            stored sorted.</li>
+        </ol>
+      </t-b>
+      <t-b>
+        Each case is one named check, <code>fixture: lf-detail</code> and so on, so Section 6's
+        capture lists all 31 by name. A failing case prints which test failed - exit code, CR, or
+        content - followed by the expected and actual text through <code>Check.Visible</code>, which
+        shows each CR and LF as <code>\r</code> and <code>\n</code>.
+      </t-b>
+      <t-b>
+        All 31 passed on the first run, with no change to the implementation. To confirm the
+        comparison can fail, one run substituted a wrong executable name: exactly the three help
+        cases failed, 85 of 88, and the next run restored 88 of 88. A separate run with one byte
+        appended to <code>expected/lf-detail.txt</code> failed <code>fixture: lf-detail</code> in
+        this suite and in the C++, Rust, and Python suites alike.
+      </t-b>
+
+      <a id="unitoutput"></a>
+      <h3>5. &nbsp;Unit Suite Output</h3>
+      <t-b>
+        Captured 2026-12-10 from <code>run_unit_tests.bat</code>. Each suite names every check,
         prints its count, and ends with the line its own <code>Main</code> writes. The check names
         are the specification restated as claims, which is what makes a passing run readable as
-        coverage rather than only as a number. The capture predates the second trim of
-        Spec_TextFinder.md &sect;5, which added two Cmdline checks, so it shows 68 where the suite
-        now runs 70.
+        coverage rather than only as a number.
       </t-b>
 <pre><code class="language-text">=== starting unit suite: CSharp_TextFinder_Cmdline_UnitTest
 CSharp_TextFinder_Cmdline unit tests
@@ -444,6 +509,8 @@ CSharp_TextFinder_Cmdline unit tests
   PASS  the first /P replaces the default even when equal to it
   PASS  items are split, trimmed, and stripped of one dot, and empties discarded
   PASS  only one leading dot is stripped
+  PASS  an item is trimmed again after its dot is stripped
+  PASS  the second trim keeps stray whitespace out of the §5.3 listing line
   PASS  duplicates are retained
   PASS  an all-separator list is empty
   PASS  extension case is not folded by the parser
@@ -491,7 +558,7 @@ CSharp_TextFinder_Cmdline unit tests
   PASS  no line of the listing ends in whitespace: [/n false]
   PASS  no line of the listing ends in whitespace: [/L false]
   PASS  /r renders the expression verbatim, backslash included
-  68 of 68 passed
+  70 of 70 passed
 PASS
 === unit suite CSharp_TextFinder_Cmdline_UnitTest returned 0
 
@@ -553,15 +620,15 @@ one line, terminator added by the sink
   PASS  a sink disposed releases the right to make one
   PASS  disposing twice is safe
   PASS  the interface method is reached through a generic constraint
-reached through the constraint
   PASS  a write after disposal is discarded and reports nothing
+reached through the constraint
   7 of 7 passed
 PASS
 === unit suite CSharp_TextFinder_Output_UnitTest returned 0
 
 0 unit suite(s) failed</code></pre>
       <t-b>
-        Four groups of the 68 Cmdline names carry the C#-specific decisions rather than the parent
+        Four groups of the 70 Cmdline names carry the C#-specific decisions rather than the parent
         specification's rules. <code>the first element is a switch, not a program name</code> and
         <code>a program name in args[0] is refused, since Main's array carries none</code> are the
         index-0 scan asserted from both sides. <code>the six characters &sect;5 names are
@@ -618,14 +685,16 @@ PASS
       </t-b>
 
       <a id="integrationoutput"></a>
-      <h3>5. &nbsp;Integration Suite Output</h3>
+      <h3>6. &nbsp;Integration Suite Output</h3>
       <t-b>
-        Captured in the same run, from <code>run_integration_tests.bat</code>. Each of these 56
-        checks spawns the executable one or more times, which is why this suite accounts for nearly
-        all the runtime while the three in-process suites finish in hundredths of a second combined.
+        Captured 2026-12-10, in the same session as Section 5, from
+        <code>run_integration_tests.bat</code>. 87 of these 88 checks spawn the executable one or
+        more times - all but the case-count check - which is why this suite accounts for nearly all
+        the runtime while the three in-process suites finish in hundredths of a second combined. The
+        last 32 lines before the count are the shared fixture of Section 4.
       </t-b>
       <t-b>
-        Four of the 56 arrived with Spec_TextFinder.md &sect;3.6, and three of them assert an
+        Four of the suite's own 56 checks arrived with Spec_TextFinder.md &sect;3.6, and three of them assert an
         absence: the bare command line, <code>/H</code>, and a malformed <code>/r</code> must each
         write no closing line, which is the only way to test a rule about runs that do not traverse.
         The fourth asserts that a traversing run's last line is its summary. The other 14 checks
@@ -690,7 +759,39 @@ CSharp_TextFinder integration tests
   PASS  stdout carries no CR byte on any platform
   PASS  stdout ends with a terminator
   PASS  a CRLF file yields lines free of the carriage return
-  56 of 56 passed
+  PASS  fixture: cases.txt holds at least 31 cases
+  PASS  fixture: bare
+  PASS  fixture: help
+  PASS  fixture: help-outranks-bad-regex
+  PASS  fixture: help-outranks-verbose
+  PASS  fixture: default-tree
+  PASS  fixture: ext-txt
+  PASS  fixture: dot-file
+  PASS  fixture: no-recurse
+  PASS  fixture: skip-list-never-prunes-a-root
+  PASS  fixture: lf-detail
+  PASS  fixture: crlf-detail
+  PASS  fixture: cr-detail
+  PASS  fixture: bom-stripped
+  PASS  fixture: line-numbers-only
+  PASS  fixture: matched-line-only
+  PASS  fixture: first-match-ends-the-file
+  PASS  fixture: binary-skipped
+  PASS  fixture: invalid-utf8-skipped
+  PASS  fixture: empty-file-searched
+  PASS  fixture: searched-announcements
+  PASS  fixture: hide-true-leaves-only-blocks
+  PASS  fixture: missing-root
+  PASS  fixture: two-roots-one-summary
+  PASS  fixture: verbose-listing
+  PASS  fixture: root-is-a-file-filtered-out
+  PASS  fixture: not-a-switch
+  PASS  fixture: unrecognized-switch
+  PASS  fixture: missing-argument
+  PASS  fixture: invalid-boolean
+  PASS  fixture: invalid-regex
+  PASS  fixture: invalid-regex-with-verbose
+  88 of 88 passed
 PASS
 === integration suite integration returned 0
 
@@ -722,14 +823,14 @@ PASS
       <t-b>
         The suite compares expected stdout against <code>CommandLine.HelpText()</code> and
         <code>CommandLine.UsageLine()</code> imported from the library rather than against string
-        literals of its own, so the fixture and the source cannot drift. It then checks two
+        literals of its own, so the expected text and the source cannot drift. It then checks two
         properties a literal would have caught anyway - that the help text begins with
         <code>usage: CSharp_TextFinder [</code> and that it is 22 lines - so a library returning the
         wrong text consistently still fails.
       </t-b>
 
       <a id="gaps"></a>
-      <h3>6. &nbsp;What the Suites Do Not Reach</h3>
+      <h3>7. &nbsp;What the Suites Do Not Reach</h3>
       <t-b>
         Every check passes, and four claims in the specifications are unchecked. Naming them is
         worth more than the count above, since &sect;6.2 asks the suites to check a claim rather
@@ -778,7 +879,7 @@ PASS
       </t-b>
 
       <a id="records"></a>
-      <h3>7. &nbsp;Prompt Records</h3>
+      <h3>8. &nbsp;Prompt Records</h3>
       <t-b>
         This page carries none. Page_Structure.md &sect;8 assigns it a
         <code>Prompts_CSharp_Spec_driven_TextFinder_Tests.md</code>, and this thread produced one
@@ -802,6 +903,7 @@ PASS
         <menu-elem class="secElem"><a href="#suites">four suites</a></menu-elem>
         <menu-elem class="secElem"><a href="#harness">the harness</a></menu-elem>
         <menu-elem class="secElem"><a href="#runners">runners</a></menu-elem>
+        <menu-elem class="secElem"><a href="#fixture">shared fixture</a></menu-elem>
         <menu-elem class="secElem"><a href="#unitoutput">unit output</a></menu-elem>
         <menu-elem class="secElem"><a href="#integrationoutput">integration output</a></menu-elem>
         <menu-elem class="secElem"><a href="#gaps">coverage gaps</a></menu-elem>

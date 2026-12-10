@@ -292,7 +292,7 @@ class SharedFixture(unittest.TestCase):
 
     def expected(self, name):
         with open(os.path.join(FIXTURE, "expected", name + ".txt"), "rb") as source:
-            return source.read()
+            return source.read().replace(b"<executable>", b"Python_TextFinder")
 
     def test_the_case_list_is_not_empty(self):
         self.assertGreaterEqual(len(self.cases), 31)

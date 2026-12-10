@@ -39,7 +39,7 @@ internal sealed class Check
         return _failures;
     }
 
-    private static string Visible(string text) =>
+    public static string Visible(string text) =>
         text.Replace("\r", "\\r").Replace("\n", "\\n");
 }
 
@@ -111,17 +111,20 @@ internal static class IntegrationTests
     {
         if (args.Length > 0) return args[0];
 
+        string name = OperatingSystem.IsWindows() ? "CSharp_TextFinder.exe" : "CSharp_TextFinder";
+        return Path.Combine(SolutionRoot().FullName, "CSharp_Spec_driven_TextFinder_Entry",
+            "bin", "Debug", "net8.0", name);
+    }
+
+    private static DirectoryInfo SolutionRoot()
+    {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null && directory.Name != "CSharp_Spec_driven_TextFinder")
         {
             directory = directory.Parent;
         }
 
-        if (directory is null) throw new InvalidOperationException("solution root not found");
-
-        string name = OperatingSystem.IsWindows() ? "CSharp_TextFinder.exe" : "CSharp_TextFinder";
-        return Path.Combine(directory.FullName, "CSharp_Spec_driven_TextFinder_Entry",
-            "bin", "Debug", "net8.0", name);
+        return directory ?? throw new InvalidOperationException("solution root not found");
     }
 
     private static Run Invoke(string workingDirectory, params string[] args)
@@ -375,7 +378,60 @@ internal static class IntegrationTests
                 "a CRLF file yields lines free of the carriage return");
         }
 
+        RunFixture(check);
+
         return check.Report();
+    }
+
+    // Fixture/Fixture.md: the shared artifact all four implementations must agree with.
+    private static void RunFixture(Check check)
+    {
+        string fixture = Path.Combine(SolutionRoot().Parent!.FullName, "Fixture");
+        var cases = new List<(string Name, string Mode, int Code, string[] Args)>();
+        foreach (string line in File.ReadAllLines(Path.Combine(fixture, "cases.txt")))
+        {
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            string[] fields = line.Split('|');
+            cases.Add((fields[0], fields[1], int.Parse(fields[2]),
+                fields[3].Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+        }
+
+        check.That(cases.Count >= 31, "fixture: cases.txt holds at least 31 cases");
+
+        foreach ((string name, string mode, int code, string[] arguments) in cases)
+        {
+            byte[] expected = File.ReadAllBytes(Path.Combine(fixture, "expected", name + ".txt"));
+            expected = Encoding.UTF8.GetBytes(
+                Encoding.UTF8.GetString(expected).Replace("<executable>", "CSharp_TextFinder"));
+            Run run = Invoke(fixture, arguments);
+
+            var problems = new List<string>();
+            if (run.Code != code) problems.Add($"exit code {run.Code}, expected {code}");
+            if (Array.IndexOf(run.RawStdout, (byte)13) >= 0) problems.Add("CR on stdout");
+
+            string expectedText = Encoding.UTF8.GetString(expected);
+            string actualText;
+            if (mode == "ordered")
+            {
+                actualText = run.Stdout;
+                if (!run.RawStdout.AsSpan().SequenceEqual(expected)) problems.Add("stdout differs");
+            }
+            else
+            {
+                string[] lines = run.Lines;
+                if (lines.Length == 0 || !lines[^1].StartsWith("accessed ", StringComparison.Ordinal))
+                    problems.Add("the run summary is not the last line emitted");
+                Array.Sort(lines, StringComparer.Ordinal);
+                actualText = lines.Length == 0 ? string.Empty : string.Join("\n", lines) + "\n";
+                if (actualText != expectedText) problems.Add("sorted stdout differs");
+            }
+
+            check.That(problems.Count == 0, "fixture: " + name);
+            if (problems.Count == 0) continue;
+            Console.WriteLine("          " + string.Join("; ", problems));
+            Console.WriteLine("          expected: [" + Check.Visible(expectedText) + "]");
+            Console.WriteLine("          actual:   [" + Check.Visible(actualText) + "]");
+        }
     }
 
     private static int CountOf(string text, string needle)
