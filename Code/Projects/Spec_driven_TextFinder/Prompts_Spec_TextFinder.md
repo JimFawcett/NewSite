@@ -134,4 +134,4 @@ Left two open items for confirmation:
 
 ### Assistant
 
-Created this file, [Prompts_Spec_Textfinder.md](Prompts_Spec_Textfinder.md), summarizing each prompt and reply in the conversation. User prompts are quoted verbatim where they were user-authored text. Assistant replies are summarized from the actual responses; tool calls (Read/Edit/Write) are noted as effects rather than transcribed.
+Created this file, [Prompts_Spec_TextFinder.md](Prompts_Spec_TextFinder.md), summarizing each prompt and reply in the conversation. User prompts are quoted verbatim where they were user-authored text. Assistant replies are summarized from the actual responses; tool calls (Read/Edit/Write) are noted as effects rather than transcribed.
