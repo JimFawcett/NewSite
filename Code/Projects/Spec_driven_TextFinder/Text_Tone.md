@@ -51,6 +51,9 @@ Use an unordered list for independent points and an ordered list for a sequence.
 
 Put the source last. Prose explains what to look for, then the reader looks.
 
+Emphasize a few main ideas with clear, brief text.  Place more complex 
+descriptions at the bottom of the page.
+
 ## 6. Before and after
 
 | Instead of | Write |
