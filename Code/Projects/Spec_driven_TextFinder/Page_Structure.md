@@ -338,10 +338,12 @@ Project-level records sit on the Process thread:
 | Prompt file | Page |
 |-------------|------|
 | `Prompts_Constitution.md`, `Prompts_Fix_Constitution.md` | Process: The Constitution |
-| `Prompts_Spec_TextFinder.md`, `Prompts_Fix_Spec_TextFinder.md` | Process: Writing the Project Specification |
-| `Prompts_Text_Tone.md`, `Prompts_Page_Structure.md` | Process: Governing the Prose |
+| `Prompts_Spec_TextFinder.md`, `Prompts_Fix_Spec_TextFinder.md`, `Prompts_Fix_Specifications_2.md` | Process: Writing the Project Specification |
+| `Prompts_Text_Tone.md`, `Prompts_Page_Structure.md`, `Prompts_Pages.md` | Process: Governing the Prose |
 
-That last row follows from §3 page 4, which covers Text_Tone.md and this document together, so the records of both sit with it. A `Prompts_Fix_*.md` written later for either document joins the same row.
+That last row follows from §3 page 4, which covers Text_Tone.md and this document together, so the records of both sit with it. A `Prompts_Fix_*.md` written later for either document joins the same row. `Prompts_Pages.md` records the session that generated the pages these two documents govern, so it joins them.
+
+`Prompts_Fix_Specifications_2.md` records a pass over the whole specification set rather than one document. Its session ran at the project level, so it sits on the Process thread, and the project specification is the document the pass started from, so it sits on that page.
 
 Language-level records sit on the pages of that language's own thread, with `[lang]` resolving per §5:
 
@@ -365,7 +367,7 @@ One consequence of deciding by level rather than by subject: a record that range
 
 Every record appears on exactly one page. The Introduction carries none, and neither does any page of the References thread: its pages 0 through 3 adapt material written outside this project, its page 4 renders Project_Tree.md, which no prompt record produced, and its page 5 describes Fixture/, whose record belongs to the Python Process page, so the level rule never assigns the thread a record.
 
-This changes the original rule, which put every `Prompts_*.md` from a directory level on one page and gave the Introduction five blocks and the Entry page six. Under the rule above no page carries more than two, save a language's Process page, which carries three once that language has been reviewed. That keeps a code page readable while the record stays one click away.
+This changes the original rule, which put every `Prompts_*.md` from a directory level on one page and gave the Introduction five blocks and the Entry page six. Under the rule above no page carries more than three: two Process pages carry three, and a language's Process page carries three once that language has been reviewed. That keeps a code page readable while the record stays one click away.
 
 ## 9. Bringing an Existing Page Into This Structure
 
