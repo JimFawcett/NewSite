@@ -239,14 +239,12 @@ function align(ida, idp) {
 */
 function setPersistantElements() {
   setElements('sections');
-  /* a page in no thread builds no page list, and an empty #pages shows
-     as a bare border, so it stays hidden whatever the cookie says */
+  /* a page in a thread always opens showing its page list, which closes any
+     sections list carried over; a page in no thread builds no list, and an
+     empty #pages shows as a bare border, so it stays hidden */
   const pgs = document.getElementById('pages');
   if(isDefined(pgs) && pgs.children.length > 0) {
-    setElements('pages');
-    if(!isHidden('pages')) {
-      hideSections();   // a sections list carried over from the previous page overlaps the page list
-    }
+    showElement('pages');
   }
   // setElements('compare');
   setElements('blogs');
