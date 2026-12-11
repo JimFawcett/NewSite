@@ -423,10 +423,10 @@ function setKeys() {
       toggleButton('keys');
     }
     if(event.key === 's' || event.key === 'S') {
-      toggleButton('sections');
+      toggleSections();
     }
     if(event.key === 'q' || event.key === 'Q') {
-      toggleButton('pages');
+      togglePages();
     }
     // if(event.key === 'c' || event.key === 'C') {
     //   toggleCompare();

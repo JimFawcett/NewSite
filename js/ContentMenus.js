@@ -116,6 +116,8 @@ function toggleSections() {
     setCookie('sections', 'false', 1);
   } else {
     setCookie('sections', 'true', 1);
+    hideButton('pages');   // the two lists overlap, so only one shows at a time
+    setCookie('pages', 'false', 1);
   }
 }
 /*---------------------------------------------------------
@@ -242,6 +244,9 @@ function setPersistantElements() {
   const pgs = document.getElementById('pages');
   if(isDefined(pgs) && pgs.children.length > 0) {
     setElements('pages');
+    if(!isHidden('pages')) {
+      hideSections();   // a sections list carried over from the previous page overlaps the page list
+    }
   }
   // setElements('compare');
   setElements('blogs');

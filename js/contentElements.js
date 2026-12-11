@@ -122,6 +122,8 @@ function toggleSections() {
     setCookie('sections', 'false', 1);
   } else {
     setCookie('sections', 'true', 1);
+    hideButton('pages');   // the two lists overlap, so only one shows at a time
+    setCookie('pages', 'false', 1);
   }
 }
 /*---------------------------------------------------------
