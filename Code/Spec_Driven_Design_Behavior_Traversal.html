@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -132,47 +133,57 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
-          <t-b>
-            One rule runs under several of the behaviors above: TextFinder may pass over an entry it
-            finds on its own in silence, but it owes an explanation for an entry the user typed. The
-            rule exempts a root path from the skip list, so a root named <code>build</code> is
-            traversed while a <code>build</code> directory beneath it is pruned; an intermediate
-            version dropped that exemption, and the current text restores it. The same rule makes a
-            root that is a symbolic link draw <code>cannot open</code>. No root-path outcome changes
-            the exit code.
-          </t-b>
-          <t-b>
-            The project gave up a stronger guarantee to get filesystem order. An earlier draft required
-            ascending basename order, which gave the same order on every platform and over time;
-            filesystem order streams each directory instead of buffering it and reads more cleanly.
-            Three places changed together so the specification would not claim what it no longer
-            delivered, and its promise of a reproducible emission order now holds only across runs
-            over the same tree on the same platform and filesystem.
-          </t-b>
-          <t-b>
-            The <code>/p</code> filter treats a file's last dot-suffix as its extension, even for a
-            name that starts with a dot, so <code>.gitignore</code> has the extension
-            <code>gitignore</code>. The C++ specification rejects
-            <code>std::filesystem::path::extension()</code> by name, because that call returns an
-            empty string for <code>.gitignore</code> and is the plausible one to reach for.
-          </t-b>
-          <t-b>
-            A selected file passes three admission tests in a fixed order: size from the filesystem,
-            then no NUL byte, then valid UTF-8. The NUL test exists because a UTF-16 file of ASCII text
-            is valid UTF-8. A file over the size limit draws <code>too large</code>, which
-            <code>/h</code> cannot hide; one that fails the NUL or UTF-8 test draws
-            <code>skipped</code>, which <code>/h</code> can. An earlier draft had TextFinder read a file
-            in full and then test its size, which would have read an oversized file only to refuse
-            it; the current text tests the size first.
-          </t-b>
-          <t-b>
-            The page closes by settling which of these gates the run summary counts. A file counts
-            once it passes <code>/p</code> and TextFinder takes its size; a directory counts once
-            TextFinder reads its entries or tries to. The counts measure work attempted rather than
-            announcements written, so a run can print more <code>cannot open</code> lines than its
-            file count admits to.
-          </t-b>
+          <summary class="labelStyle darkItem">Traversal Basics</summary>
+          <div class="detailsBody">
+            <t-b>
+              Starting at each root path, TextFinder visits every subdirectory and every file that passes
+              the active filters. The <code>/s</code> switch controls recursion and defaults to
+              <code>true</code>; with <code>/s false</code>, TextFinder searches the files directly within
+              the root and enters none of its subdirectories. When a root path names a regular file rather
+              than a directory, TextFinder searches that one file. When it names anything else,
+              TextFinder searches nothing there and announces <code>cannot open</code>.
+            </t-b>
+            <t-b>
+              One rule runs under several of the behaviors above: TextFinder may silently pass over an
+              entry it finds during traversal, but it never silently ignores an entry the user typed. The
+              rule exempts a root path from the skip list, so a root named <code>build</code> is
+              traversed while a <code>build</code> directory beneath it is pruned; an intermediate
+              version dropped that exemption, and the current text restores it. The same rule makes
+              TextFinder announce <code>cannot open</code> for a root that is a symbolic link. No root-path outcome changes
+              the exit code.
+            </t-b>
+            <t-b>
+              The project gave up a stronger guarantee to get filesystem order. An earlier draft required
+              ascending basename order, which gave the same order on every platform and over time;
+              filesystem order streams each directory instead of buffering it and reads more cleanly.
+              Three places changed together so the specification would not claim what it no longer
+              delivered, and its promise of a reproducible emission order now holds only across runs
+              over the same tree on the same platform and filesystem.
+            </t-b>
+            <t-b>
+              The <code>/p</code> filter treats a file's last dot-suffix as its extension, even for a
+              name that starts with a dot, so <code>.gitignore</code> has the extension
+              <code>gitignore</code>. The C++ specification rejects
+              <code>std::filesystem::path::extension()</code> by name, because that call returns an
+              empty string for <code>.gitignore</code> and is the plausible one to reach for.
+            </t-b>
+            <t-b>
+              A selected file passes three admission tests in a fixed order: size from the filesystem,
+              then no NUL byte, then valid UTF-8. The NUL test exists because a UTF-16 file of ASCII text
+              is valid UTF-8. TextFinder announces <code>too large</code> for a file over the
+              size limit, and <code>/h</code> cannot hide it; it announces <code>skipped</code> for a file
+              that fails the NUL or UTF-8 test, and <code>/h</code> can hide that. An earlier draft had TextFinder read a file
+              in full and then test its size, which would have read an oversized file only to refuse
+              it; the current text tests the size first.
+            </t-b>
+            <t-b>
+              The page closes by settling which of these gates the run summary counts. A file counts
+              once it passes <code>/p</code> and TextFinder takes its size; a directory counts once
+              TextFinder reads its entries or tries to. The counts measure work attempted rather than
+              announcements written, so the number of <code>cannot open</code> lines a run prints
+              can exceed its file count.
+            </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Behavior_Traversal.md</summary>
@@ -289,8 +300,8 @@
       </t-b>
       <t-b>
         The asymmetry is the point rather than an oversight, and it follows the same rule the skip
-        list follows: an entry TextFinder finds on its own it may pass over in silence, and an
-        entry the user typed it owes an explanation for.
+        list follows: TextFinder may silently pass over an entry it finds during traversal, but it
+        never silently ignores an entry the user typed.
       </t-b>
       <t-b>
         A root path resolves three ways.
@@ -454,8 +465,8 @@
       </t-b>
       <t-b>
         The last two items are the ones worth reading twice, because together they say the counts
-        are of work attempted rather than of announcements written. A run can print more
-        <code>cannot open</code> lines than its file count admits to, and that is correct: the two
+        are of work attempted rather than of announcements written. The number of
+        <code>cannot open</code> lines a run prints can exceed its file count, and that is correct: the two
         entries in the second item never reached the tests this page is about.
       </t-b>
       <t-b>

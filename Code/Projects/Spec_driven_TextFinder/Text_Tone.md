@@ -30,6 +30,10 @@ Use a colon to introduce an enumeration: "the design goal is to make the wiring 
 
 Keep the subject concrete. Prefer "`CmdLine` parses argv" over "argv parsing is performed". Prefer a named component over "the system" or "the framework".
 
+Reach the main verb quickly. Do not hang a relative clause on the subject when the clause pushes the verb past the first line, and never omit the "that" or "which" that marks where such a clause begins. "A command line TextFinder will not act on draws a diagnostic" makes the reader parse six words before finding out which one is the verb. Lead with the condition instead: "When TextFinder refuses a command line, it writes a diagnostic."
+
+Use the literal verb. Write what the program does - writes, returns, rejects, exits - rather than a figurative verb such as "draws", "earns", or "costs" that the reader has to translate back into an action.
+
 Avoid these openings, which delay the subject:
 - "It is important to note that ..."
 - "There are several ways to ..."
@@ -63,6 +67,7 @@ descriptions at the bottom of the page.
 | The module system provides significant benefits. | CMake resolves build order from the imports. No forward declarations, no include-order concerns. |
 | Several options can be configured by the user. | Seven switches control the search. Section 5 lists them. |
 | This elegant solution leverages modern C++ idioms. | The `/p` line joins the pattern list with `std::views::join_with(',')`. |
+| A command line TextFinder will not act on draws one of seven usage diagnostics on stderr and exit code 1. | When TextFinder refuses a command line, it writes one of seven usage diagnostics to stderr and exits with code 1. |
 
 ## 7. Checklist
 
@@ -75,3 +80,4 @@ Before publishing generated prose, confirm:
 5. Identifiers match the source exactly.
 6. Claims about behavior cite the specification or the code.
 7. Nothing is described as powerful, seamless, robust, or elegant.
+8. Each sentence reaches its main verb early, and that verb names a literal action.
