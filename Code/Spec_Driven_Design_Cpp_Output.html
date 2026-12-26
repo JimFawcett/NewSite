@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -129,34 +130,46 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Output Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            Removing the configuration left a constructor with no work and no way to fail, while the
-            Entry specification already handled a construction failure with exit code 2. The
-            constructor now does one job: on Windows it puts stdout into binary mode, so an LF
-            reaches the stream unchanged instead of becoming CRLF. If setting the mode fails, the
-            constructor throws, and the binary reports that failure with exit code 2.
+            <code>Cpp_TextFinder_Output</code> is the last stage of the pipeline: the sink.
+            <code>Dirnav</code> hands it each finished line - a block line, an announcement, or the
+            run summary - and it writes that line to stdout followed by a single LF. It adds nothing
+            else and takes no configuration, because <code>Dirnav</code> has already done all the
+            formatting. <code>Entry</code> constructs it and passes it to <code>Dirnav</code>.
+            <code>Spec_Cpp_TextFinder_Output.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;3.4, which routes every block line and announcement through the output component
+            and fixes LF as the line terminator on every platform. Section 1 covers the class.
           </t-b>
           <t-b>
-            Without binary mode, the same tree would produce different bytes on Windows and POSIX,
-            and the comparison between implementations would work on one platform only. The rule
-            lived in the C++ Output specification alone at first. The cross-document review moved it
-            into the project specification on the strength of the C# case, where
-            <code>Console.WriteLine</code> would emit CRLF on Windows.
+            The specification gives the sink three jobs beyond writing:
+            <ul class="tight">
+              <li><strong>Binary mode on Windows.</strong> The constructor stops the C runtime from
+                turning each LF into CRLF, so Windows and POSIX runs produce the same bytes. If it
+                cannot set the mode, it throws, and <code>Entry</code> exits with code 2. Section
+                2.</li>
+              <li><strong>Absorbing write failures.</strong> When a write fails, the sink writes one
+                <code>output failed</code> notice to stderr and discards everything after it. No
+                caller learns of the failure, and the exit code does not change. Section 3.</li>
+              <li><strong>One flush.</strong> The sink buffers stdout and flushes it only when it is
+                destroyed, and it flushes stdout before writing anything to stderr so a diagnostic
+                never arrives ahead of the lines it explains. Section 4.</li>
+            </ul>
           </t-b>
           <t-b>
-            The sink absorbs write failures. On the first failed write it flushes what it can, writes
-            one <code>output failed</code> notice to stderr, and discards everything after - one
-            notice, not one per line. No caller learns of the failure, and the exit code does not
-            change, because the exit code reports whether the program could do what it was asked,
-            not whether anyone received the output.
+            The LF rule started in this specification alone. The cross-document review moved it up
+            into the project specification, because C#'s <code>Console.WriteLine</code> would write
+            CRLF on Windows and break the comparison between implementations. Section 2 covers that
+            move.
           </t-b>
           <t-b>
-            The sink does not flush per line; it flushes once, on destruction. Because
-            <code>std::cerr</code> is unit-buffered, stdout must be flushed before any write to
-            stderr, or a diagnostic would arrive ahead of the lines it explains. The page closes
-            with the source and the prompt records.
+            The specification itself sits in the collapsed block below this one. Section 5 shows
+            <code>Cpp_TextFinder_Output.ixx</code> in full - 53 lines, the smallest module in the
+            project. Section 6 holds the two conversations that produced the specification: the
+            first draft, and the cross-document review of all five specifications.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Cpp_TextFinder_Output.md</summary>

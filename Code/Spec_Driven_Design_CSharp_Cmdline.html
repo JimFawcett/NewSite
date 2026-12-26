@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -133,49 +134,62 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Cmdline Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The library touches no stream and no filesystem. It reports every command-line error
-            through a returned diagnostic string rather than an exception, and it renders the help
-            text, the usage line, and the resolved option listing for the binary to write.
+            <code>CSharp_TextFinder_Cmdline</code> is the first stage of the pipeline. The binary hands
+            it <code>Main</code>'s argument array, and it returns a <code>ProgramCommands</code> object
+            holding a value for each of the nine switches - the one the user typed, or the default.
+            <code>CSharp_TextFinder_Dirnav</code> reads that object to decide what to search and how
+            to report it. The library opens no stream, touches no filesystem, and matches nothing.
+            <code>Spec_CSharp_TextFinder_Cmdline.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;4 (switch syntax), &sect;5 (the nine switches and their defaults), &sect;5.1 (help
+            text), &sect;5.2 (usage diagnostics), and &sect;5.3 (the option listing).
           </t-b>
           <t-b>
-            The property initializers are the sole authority in code for the nine defaults, and a new
-            <code>ProgramCommands</code> equals the result of parsing an empty array because
-            <code>TryParse</code> starts from one. Four properties carry no initializer, and the
-            specification states that the omission is deliberate: writing <code>= false</code> would
-            suggest a value was chosen where the other five initializers show that it was. The design
-            avoids a <code>record</code>, because its value equality would give a reader an
-            <code>Equals</code> to mistake for a specification claim. The parent specification
-            remains the authority overall, and the unit suite checks each default against it rather
-            than against the code.
+            The library exports one data class and one static class of four methods:
+            <code>TryParse</code>, which fills in the object or a complete diagnostic and returns
+            <code>true</code> or <code>false</code>, and <code>HelpText</code>,
+            <code>UsageLine</code>, and <code>OptionsText</code>, which return text for the binary to
+            write. The methods need a containing type because C# has no free functions. A malformed
+            command line is an ordinary outcome, not an exception, so <code>TryParse</code> follows
+            the C# <code>Try</code> pattern, and two <code>NotNullWhen</code> attributes let a caller
+            use the result without a null check. Section 1 covers the interface.
           </t-b>
           <t-b>
-            The parser scans from index 0, since the C# argument array carries no program name, and
-            stops at the first violation with a complete usage diagnostic. The specification rejects
-            several framework methods by name, each because it looks made for the job and implements a
-            different rule.
+            Three decisions shape the code:
             <ul class="tight">
-              <li><code>bool.TryParse</code> trims and accepts values the specification does not, so
-                <code>-s " true "</code> would be accepted.</li>
-              <li><code>string.Trim()</code> trims every character the framework counts as
-                whitespace, not only the six the parent specification names, and
-                <code>TrimStart('.')</code> strips every leading dot where the rule strips one.</li>
-              <li><code>bool.ToString()</code> returns <code>True</code> and <code>False</code>,
-                which the option listing forbids.</li>
+              <li>The property initializers hold the defaults, and nothing else in the C# code does.
+                Four <code>bool</code> properties carry no initializer, on purpose, because
+                <code>default(bool)</code> is already <code>false</code>. Section 2 covers it.</li>
+              <li><code>TryParse</code> scans from index 0, since the C# array carries no program
+                name, and stops at the first error. The specification separates "not a switch" from
+                "unrecognized switch" so every bad token has exactly one diagnostic, and every
+                comparison is ordinal so the machine's locale cannot change which switch a token names.
+                Section 3 covers the parsing rules.</li>
+              <li>The <code>/p</code> list is split, trimmed, stripped of one leading dot, and trimmed
+                again, testing only the six whitespace characters Spec_TextFinder.md &sect;5 names.
+                Section 4 covers it.</li>
             </ul>
           </t-b>
           <t-b>
-            Every comparison is ordinal, because under a Turkish culture a culture-sensitive fold of
-            <code>I</code> and <code>i</code> would make the distinction between <code>/h</code> and
-            <code>/H</code> depend on the machine's locale.
+            The specification rejects four framework methods by name - <code>bool.TryParse</code>,
+            <code>string.Trim()</code>, <code>string.TrimStart('.')</code>, and
+            <code>bool.ToString()</code> - because each looks made for the job and implements a
+            different rule. Sections 3, 4, and 5 give the reason for each.
           </t-b>
           <t-b>
-            The help text is an array of lines joined with LF rather than a raw string literal, so the
-            output does not depend on the line endings of the source file. That change came from
-            writing the code, which showed that a raw literal left the terminator rule with no
-            mechanism.
+            The library renders the help text, the usage line, and the option listing, but writes
+            none of them; the binary decides when and where each one goes. Section 5 covers the three
+            methods, and why the help body is an array of lines rather than a raw string literal.
           </t-b>
+          <t-b>
+            The specification itself sits in the collapsed block below this one. Section 6 shows
+            <code>ProgramCommands.cs</code> and <code>CommandLine.cs</code> in full - 20 lines and
+            246. Section 7 explains why the page carries no prompt records: the C# thread produced one
+            record covering every turn, and it sits on the Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_CSharp_TextFinder_Cmdline.md</summary>

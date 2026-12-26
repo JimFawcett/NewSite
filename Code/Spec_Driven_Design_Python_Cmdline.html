@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -130,41 +131,57 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Python Cmdline Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The library turns the program's arguments into a <code>ProgramCommands</code> object that
-            controls the traversal. It performs no traversal, matching, file I/O, or stream writing of
-            its own, and it reports every command-line error through a returned diagnostic rather than
-            an exception.
+            <code>python_textfinder_cmdline</code> is the first stage of the pipeline. The binary hands
+            it <code>sys.argv</code>, and it returns a <code>ProgramCommands</code> object holding a
+            value for each of the nine switches - the one the user typed, or the default.
+            <code>python_textfinder_dirnav</code> reads that object to decide what to search and how
+            to report it. The library opens no stream, touches no filesystem, and matches nothing.
+            <code>Spec_Python_TextFinder_Cmdline.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;4 (switch syntax), &sect;5 (the nine switches and their defaults), &sect;5.1 (help
+            text), &sect;5.2 (usage diagnostics), and &sect;5.3 (the option listing).
           </t-b>
           <t-b>
-            <code>parse</code> returns <code>ProgramCommands | ParseFailure</code>, and the union is the
-            whole reason <code>ParseFailure</code> exists. The return type was a pair of optionals until
-            turn 6, and the specification claimed a type checker could narrow the pair. A checker
-            cannot: tuple elements are not correlated in the type system, so testing one tells it nothing
-            about the other. The review found the error in the specification, not in the code, so the
-            specification changed first and the code followed - the order the constitution requires.
-            Only the failure is wrapped, so the common path costs the caller no unwrapping step.
+            The library exports two dataclasses and four module-level functions: <code>parse</code>,
+            which returns either a <code>ProgramCommands</code> or a <code>ParseFailure</code> holding
+            a complete diagnostic, and <code>usage_line</code>, <code>help_text</code>, and
+            <code>options_text</code>, which return text for the binary to write. Python has free
+            functions, so the C# static class does not carry over. Sections 1 and 2 cover the
+            interface.
           </t-b>
           <t-b>
-            The parser is hand-written. The specification rejects <code>argparse</code> by name, at
-            length, because it is the module a Python reader expects to find here.
+            Four decisions shape the code:
             <ul class="tight">
-              <li>It accepts no <code>/</code> introducer, distinguishes <code>-P</code> from
-                <code>--P</code>, abbreviates long options by prefix, and treats a token beginning
-                with <code>-</code> as a switch rather than as the argument of the switch before it.</li>
-              <li>On a malformed line it writes usage text of its own and calls
-                <code>sys.exit(2)</code>, overriding both the fixed help text and the exit codes.</li>
+              <li><code>parse</code> returns a union rather than a pair of optionals, because a type
+                checker can narrow a union and cannot narrow a tuple. The specification claimed the
+                pair narrowed until a review in turn 6 found it did not, and the specification changed
+                before the code. Section 3 covers it.</li>
+              <li>The parser is hand-written. The specification rejects <code>argparse</code> by name,
+                because it cannot accept a <code>/</code> introducer and it calls
+                <code>sys.exit(2)</code> on a malformed line. Section 4 covers it.</li>
+              <li><code>parse</code> scans from index 1, since <code>sys.argv[0]</code> holds the
+                program name, and stops at the first error. Sections 5 and 6 cover the parsing rules
+                and the six reason lines.</li>
+              <li>The <code>/p</code> list is split, trimmed, stripped of one leading dot, and trimmed
+                again, testing only the six whitespace characters Spec_TextFinder.md &sect;5 names.
+                Section 7 covers it.</li>
             </ul>
-            Several other standard-library shortcuts get rejected by name for the same kind of reason:
-            each looks correct and implements a different rule than the one the project fixes.
           </t-b>
           <t-b>
-            The page also covers the usage diagnostics, how the extension list gets cleaned up, and why
-            the help text is built from a list of lines rather than a multi-line string literal, so that
-            the way the source file is stored cannot change what the program prints. It closes with the
-            full source.
+            The library renders the help text, the usage line, and the option listing, but writes
+            none of them; the binary decides when and where each one goes. Section 8 covers the three
+            functions, and why the help body is a list of lines rather than a triple-quoted string
+            literal.
           </t-b>
+          <t-b>
+            The specification itself sits in the collapsed block below this one. Section 9 shows
+            <code>program_commands.py</code> and <code>command_line.py</code> in full - 148 lines
+            together. Section 10 explains why the page carries no prompt records: the Python thread
+            produced one record covering every turn, and it sits on the Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Python_TextFinder_Cmdline.md</summary>
@@ -474,6 +491,11 @@ if isinstance(result, ParseFailure):
       <t-b>
         What the hand-written parser costs is the four-rule scan Section 5 describes. What it buys is
         that every rule &sect;4 and &sect;5 fix is visible in this library and settled nowhere else.
+      </t-b>
+      <t-b>
+        The specification rejects several other standard-library shortcuts by name for a related
+        reason: each looks correct and implements a different rule than the one the project fixes.
+        Sections 5, 7, and 8 name them.
       </t-b>
 
       <a id="parsing"></a>

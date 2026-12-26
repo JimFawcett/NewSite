@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -135,54 +136,83 @@
         </t-b>
       </div>
 
+      <div class="sidenote">
+        <t-b>
+          <strong>Content Structure:</strong><br>
+          The pages in this thread start with a &quot;Basics&quot; details block that
+          covers the topic in intermediate detail intended for those not already familiar
+          with the Rust implementation.
+        </t-b>
+        <t-b>
+          The remaining content below the "Basics" provides much more detail at a level
+          needed by a development team.
+        </t-b>
+      </div>
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Rust Process Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The audit listed its findings without editing anything, the user answered item by item,
-            and the answers went in together. That is the shape the constitution requires: an unclear
-            specification is a question to ask, not a gap to fill from a sample implementation.
+            In spec-driven design, the code derives from written specifications, not the other way
+            round. The developer writes and refines the specifications in conversation with an AI
+            assistant, and the assistant then writes the code from those specifications.
+            <a target="_blank" href="Spec_Driven_Design_Process_Constitution.html">Constitution.md</a>
+            holds the assistant to two rules: code comes only from the project's <code>Spec*.md</code>
+            and <code>*Structure.md</code> files, and the assistant modifies nothing outside the
+            project tree without an explicit request.
           </t-b>
           <t-b>
-            Four resolutions changed the shape of the code rather than a detail of it.
-            <ul class="tight">
-              <li>A <code>thread_local!</code> <code>RefCell</code> keeps the skip-list extension point
-                at the one-argument signature the parent specification fixes, with no
-                <code>unsafe</code> code and no lock.</li>
-              <li>An argument that will not decode to text no longer takes the exit code reserved for
-                usage diagnostics. It takes the code reserved for failures outside the command line,
-                which gives that code a path it lacked.</li>
-              <li>The output sink refuses a second instance, because two independent buffers over one
-                stdout reorder the output under load.</li>
-              <li>A rule for file names that cannot render as text, generalized from Rust into the
-                parent specification, bound C++ as well. C++ did not satisfy it, and the C++ rebuild
-                that followed changed one source file.</li>
-            </ul>
+            Rust was the second of four implementations, after C++ and ahead of C# and Python, so it
+            started from a project specification that had already met code once. The Rust process ran
+            in six steps:
+            <ol class="tight">
+              <li>Start from the project specification, <code>Spec_TextFinder.md</code>, which fixes
+                what TextFinder does in every language.</li>
+              <li>Write the five Rust documents in a single turn: a structure document,
+                <code>Rust_TextFinder_Structure.md</code>, that divides the program into three library
+                crates - <code>Cmdline</code>, <code>Dirnav</code>, and <code>Output</code> - and one
+                binary, <code>Entry</code>, plus one specification per component.</li>
+              <li>Review the five documents against the project specification and against each other.
+                The assistant listed 13 items without editing, the developer answered each one, and
+                the assistant applied the answers in one pass.</li>
+              <li>Carry the answers that landed in the project specification back into C++, whose
+                specifications and code they also bind.</li>
+              <li>Have the assistant write the Rust sources, suites, and runners, then build and test
+                them.</li>
+              <li>Nine days later, review the finished crates for Rust idiom and code smells.</li>
+            </ol>
           </t-b>
           <t-b>
-            The second implementation is where the parent specification gets tested. Three of the 13
-            answers landed in <code>Spec_TextFinder.md</code>, where they bind all four
-            implementations: the unrenderable-name rule, a <code>/p</code> whitespace set named
-            character by character, and a statement of the verification every implementation owes.
-            The whitespace set is named because Rust and C++ were about to trim differently by exactly
-            one character. A later question went further: the parent now states which outputs it fixes
-            and which it leaves to each language, and scopes the cross-implementation guarantee to
-            stdout.
+            The audit in step 3 opened by saying the five documents were the assistant's own drafts,
+            so it is a self-audit rather than an independent one. Section 2 lists its 13 items in five
+            groups, and Section 3 covers the four resolutions that changed the shape of the code: a
+            skip list held in a <code>thread_local!</code> <code>RefCell</code>, an exit code that
+            gained a path, an output sink that refuses a second instance, and a rule for file names
+            that cannot render as text.
           </t-b>
           <t-b>
-            The page states what its evidence does and does not cover. The assistant wrote the Rust
-            sources with the C++ implementation in view, a route the constitution now permits only
-            where a user prompt asks for it, and the specifications still govern. The turn that wrote
-            the sources, suites, and runners left no record, and the build record discloses one
-            accidental read of an archive directory.
+            Three of the 13 answers landed in <code>Spec_TextFinder.md</code>, where they bind all four
+            implementations. One of them, the unrenderable-name rule, bound C++ as well, and C++ did
+            not satisfy it. The C++ rebuild that followed changed one source file. Section 4 covers
+            what Rust forced on the parent specification and on C++.
           </t-b>
           <t-b>
-            The page closes with both prompt records. The second, from nine days later, reviews the
-            finished crates for idiom and code smells. The one behavioral defect it found, a missing
-            second trim in <code>/p</code> extension normalization, was a gap the project already
-            tracked. The turns that followed closed it in Rust, C++, and C#, leaving all four
-            implementations agreeing on the input that exposed it.
+            The assistant wrote the Rust sources with the C++ implementation in view, the second of
+            the two routes Constitution.md rule 1 permits, and the specifications still govern. The
+            turn that wrote the sources left no record, so this page cannot say what building them
+            turned up. The later review found one behavioral defect, a missing second trim in
+            <code>/p</code> extension normalization, that the project already tracked, and the turns
+            after it closed the gap in Rust, C++, and C#. Section 5 states what the evidence covers and
+            what it does not.
           </t-b>
+          <t-b>
+            Each conversation is saved as a <code>Prompts_*.md</code> record that quotes the
+            developer's prompts verbatim and summarizes the assistant's replies. The records document
+            the process; they are not inputs to code. The Rust thread carries 2 of them, the build
+            record and the maintainability review, and both close this page. The remaining seven pages
+            cover the structure, each of the four components, the tests, and a demonstration run.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Rust_Process.md</summary>
@@ -242,7 +272,8 @@
         <t-b>
           <strong>Background:</strong>
           <a target="_blank" href="Spec_Driven_Design_Context.html">Spec-Driven Design: Context</a>
-          - one page, in no thread, on what a language model forgets between requests.
+          - the first page of the References thread, on what a language model forgets between
+          requests.
         </t-b>
         <t-b>
           It matters here because a model keeps nothing from one request to the next. That is why
@@ -401,7 +432,23 @@
       <a id="resolved"></a>
       <h3>3. &nbsp;Ambiguities Found and Resolved</h3>
       <t-b>
-        Four resolutions changed the shape of the code rather than a detail of it.
+        Four resolutions changed the shape of the code rather than a detail of it:
+        <ul class="tight">
+          <li>A <code>thread_local!</code> <code>RefCell</code> keeps the skip-list extension point
+            at the one-argument signature the parent specification fixes, with no
+            <code>unsafe</code> code and no lock.</li>
+          <li>An argument that will not decode to text no longer takes the exit code reserved for
+            usage diagnostics. It takes the code reserved for failures outside the command line,
+            which gives that code a path it lacked.</li>
+          <li>The output sink refuses a second instance, because two independent buffers over one
+            stdout reorder the output under load.</li>
+          <li>A rule for file names that cannot render as text, generalized from Rust into the
+            parent specification, bound C++ as well. C++ did not satisfy it, and the C++ rebuild
+            that followed changed one source file.</li>
+        </ul>
+      </t-b>
+      <t-b>
+        The four subsections below take each one in turn.
       </t-b>
 
       <a id="cell"></a>
@@ -498,8 +545,9 @@
       <a id="reachback"></a>
       <h3>4. &nbsp;What Rust Forced on the Parent and on C++</h3>
       <t-b>
-        Three of the 13 answers landed in Spec_TextFinder.md, and &sect;7 Non-Goals kept its number
-        so that no citation broke.
+        The second implementation is where the parent specification gets tested. Three of the 13
+        answers landed in Spec_TextFinder.md, where they bind all four implementations, and &sect;7
+        Non-Goals kept its number so that no citation broke.
       </t-b>
       <t-b>
         <ul class="tight">
@@ -601,7 +649,8 @@
       </t-b>
       <t-b>
         The second, from nine days later, reviews the finished crates against their specifications
-        and against Rust idiom as <code>clippy</code> and <code>rustfmt</code> define it. It found
+        and against Rust idiom as <code>clippy</code> and <code>rustfmt</code> define it, and looks
+        for code smells. It found
         one behavioral defect - a missing second trim in <code>/p</code> extension normalization -
         and reported it as a discovery before finding that Important_Notes.md had it open as N4
         against three threads all along. That correction is left standing in the record rather than

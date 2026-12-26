@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -128,50 +129,62 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Testing Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The integration suite drives the built executable because the binary's behavior is its
-            startup sequence, exit codes, and stream routing, none of which a test can exercise
-            without running it. Two of its checks read stdout as bytes and assert that no CR and no
-            byte-order mark reach it. 32 more run the shared fixture: 31 command lines whose exact
-            stdout and exit code every implementation must reproduce, plus a check that all 31 were
-            read.
+            Testing checks the code against the specifications, one stage of the pipeline at a time
+            and then as a whole. Three unit suites test <code>CSharp_TextFinder_Cmdline</code>,
+            <code>CSharp_TextFinder_Dirnav</code>, and <code>CSharp_TextFinder_Output</code> each on
+            its own. One integration suite runs the built <code>CSharp_TextFinder</code> executable,
+            so it tests <code>CSharp_TextFinder_Entry</code> together with the three libraries it
+            wires up. Spec_TextFinder.md &sect;6.2 requires that division of every implementation,
+            along with a runner script for each kind of suite. The four suites hold 206 checks between
+            them. Each check is one assertion with one name, so the count compares with the C++
+            assertion count and not with the Rust test count. Section 1 covers the suites.
           </t-b>
           <t-b>
-            The parent's dependency rule bars a third-party test framework, which rules out the way
-            C# is normally tested. Every adapter <code>dotnet test</code> uses arrives as a NuGet
-            package, so each suite is a console program that runs its checks and returns the number
-            that failed. A small <code>Check</code> class is copied into each suite so that each
-            component can be read and built alone. C++ reached the same arrangement for the same
-            reason, while Rust gets a test runner from its language, so the same rule costs Rust
-            nothing and costs C# a harness.
+            The project uses no test framework. Spec_TextFinder.md &sect;6 admits a package only for
+            regex and filesystem access, and every adapter <code>dotnet test</code> uses - xUnit,
+            NUnit, MSTest - arrives as a NuGet package. Each suite is therefore a console program that
+            runs its checks and returns the number that failed, through a <code>Check</code> class of
+            about 30 lines copied into each suite. Section 2 covers the harness, and Section 3 covers
+            the three batch-file runners that build the solution and run the suites.
           </t-b>
           <t-b>
-            Each unit suite is a separate project, so it sees only its component's public surface,
-            and no <code>InternalsVisibleTo</code> attribute widens that view. Every claim the parent
-            specification fixes for parsing, traversal, and output is observable through the public
-            API, so the suites test behavior rather than internals. The cost falls on the Output
-            suite, which cannot inspect the sink's private failed state.
-          </t-b>
-          <t-b>
-            The runners build the solution before running any suite, so nobody tests yesterday's
-            binary against today's source. They count a failed build or a missing suite executable as
-            a failure rather than letting it pass by absence.
-          </t-b>
-          <t-b>
-            Every check passes, and the page names four claims the suites read rather than check.
+            Several test choices follow from what the specification promises or from how .NET builds
+            the suites:
             <ul class="tight">
-              <li>The rule for file names that cannot be rendered, which cost two implementations a
-                code change and which the C++, Rust, and C# suites all leave untested.</li>
-              <li>The failed-write path, and exit code 2 from the binary, neither of which a run of
-                the executable can provoke.</li>
-              <li>The POSIX side of every platform-dependent comparison. A .NET assembly makes this
-                gap most visible, since the same binary would take the other branch on a second
-                machine without being rebuilt.</li>
+              <li>The specification leaves a directory's entry order to the filesystem, so suites
+                that walk a directory sort their output lines before comparing them.</li>
+              <li>Spec_TextFinder.md &sect;3.4 requires LF line endings, and the Output specification
+                rules out a byte-order mark, so the integration suite reads stdout as raw bytes and 2 of its checks scan for a CR and a
+                BOM.</li>
+              <li>Each unit suite is its own project, so it sees only its component's public surface.
+                No <code>InternalsVisibleTo</code> attribute widens that view.</li>
+              <li>The <code>CSharp_TextFinder_Dirnav</code> suite supplies its own
+                <code>Recorder</code> sink instead of the real <code>StdoutSink</code>, which lets it
+                inspect every line <code>Dirnav</code> produces.</li>
             </ul>
-            A first run that passes is also weaker evidence than it looks, since it shows only that
-            the code matches a specification the same author wrote hours earlier.
           </t-b>
+          <t-b>
+            The integration suite also runs the shared fixture: 31 command lines run against one
+            committed test tree, each compared with a recorded stdout and exit code that all four
+            implementations must match. Each case is one named check, and one more check confirms all
+            31 were read, so 32 of the suite's 88 checks belong to the fixture. Section 4 covers it.
+            Sections 5 and 6 show the captured output of every suite, with each check named as a claim
+            from the specification.
+          </t-b>
+          <t-b>
+            Every check passes, and Section 7 names four claims no suite checks: the unrenderable-name
+            rule, a failed write, exit code 2 from the binary, and the POSIX branches, since the
+            captured runs are Windows only. It also explains why a first run that passes is weaker
+            evidence than it looks.
+          </t-b>
+          <t-b>
+            Section 8 explains why the page carries no prompt records: the thread produced one record
+            covering every turn, and it sits on the Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_CSharp_Testing.md</summary>

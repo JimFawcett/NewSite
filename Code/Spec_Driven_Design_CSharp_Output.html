@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -130,40 +131,58 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Output Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            C# is the language the parent's line-terminator rule was written for.
-            <code>Console.WriteLine</code> terminates with <code>Environment.NewLine</code>, CRLF on
-            Windows, so the framework's most obvious way to write a line is the one the specification
-            forbids. The rule began in the C++ Output specification, and a cross-document review
-            promoted it to the parent on the C# case before any C# code existed. This component tests
-            that prediction, and the prediction held.
+            <code>CSharp_TextFinder_Output</code> is the last stage of the pipeline: the sink. Its one
+            class, <code>StdoutSink</code>, implements the <code>IOutput</code> interface that
+            <code>CSharp_TextFinder_Dirnav</code> defines. <code>Dirnav</code> hands it each finished
+            line - a block line, an announcement, or the run summary - through <code>Output</code>,
+            and the sink writes that line to stdout followed by a single LF. It adds nothing else and
+            takes no configuration, because <code>Dirnav</code> has already done all the formatting.
+            <code>CSharp_TextFinder_Entry</code> constructs the one sink, holds it in a
+            <code>using</code> statement, supplies it to <code>Dirnav</code> as a generic argument,
+            and writes its own help text and option listing through <code>WriteText</code>.
+            <code>Spec_CSharp_TextFinder_Output.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;3.4, which routes every block line and announcement through the output component
+            and fixes LF as the line terminator on every platform. Section 1 covers the class.
           </t-b>
           <t-b>
-            The sink does not use <code>Console.Out</code> at all. It wraps the standard output
-            stream in its own writer, which writes LF and no byte-order mark, so nothing a library
-            loaded later reconfigures can reach this program's output.
+            The specification gives the sink four jobs beyond writing:
+            <ul class="tight">
+              <li><strong>LF on every platform.</strong> The sink never touches
+                <code>Console.Out</code> or <code>Console.WriteLine</code>, which writes CRLF on
+                Windows. It builds its own <code>StreamWriter</code> over the standard output stream,
+                with <code>NewLine</code> set to <code>"\n"</code> and no byte-order mark. Section
+                2.</li>
+              <li><strong>One sink per process.</strong> The constructor throws when a
+                <code>StdoutSink</code> already exists, because two buffers over one stream would
+                reorder the output under load. <code>Entry</code> catches the exception and exits with
+                code 2. Section 3.</li>
+              <li><strong>Absorbing write failures.</strong> When a write fails, the sink writes one
+                <code>output failed</code> notice to stderr and discards everything after it. No
+                caller learns of the failure, and the exit code does not change. Section 4.</li>
+              <li><strong>Flush on disposal.</strong> The sink buffers stdout and flushes it when
+                disposed. C# has no destructor that runs at scope exit, so the caller's
+                <code>using</code> statement carries the guarantee. Stdout is flushed before anything
+                writes to stderr, so a diagnostic never arrives ahead of the lines it explains.
+                Section 5.</li>
+            </ul>
           </t-b>
           <t-b>
-            The process holds one sink and one buffer. Creating a second sink throws, because two
-            buffers over one stream would reorder output silently and only under load. A private
-            static field holds the rule, where Rust needs a <code>thread_local!</code> and a
-            <code>Cell</code> and C++ has no equivalent rule at all.
+            C# is the language the LF rule was written for. The rule started in the C++ Output
+            specification, and the cross-document review moved it up into the project specification
+            on the C# case, before any C# code existed. This component tests that prediction, and the
+            prediction held. Section 2 covers the move.
           </t-b>
           <t-b>
-            A failed write, such as a closed pipe or a full disk, flushes what it can, writes one
-            notice to stderr, and discards everything after. The failure never reaches a caller and
-            never changes the exit code, which reports whether TextFinder could do what it was asked,
-            not whether anyone received the output. The sink catches only the two exception types
-            stream writes document, so a defect in the library does not hide behind an output notice.
+            The specification itself sits in the collapsed block below this one. Section 6 shows
+            <code>StdoutSink.cs</code> in full - 137 lines against a 109-line specification, the
+            smallest of the three libraries. Section 7 explains why the page carries no prompt
+            records: the C# thread produced one record covering every turn, and it sits on the
+            Process page.
           </t-b>
-          <t-b>
-            The sink performs no flush per line. It flushes when disposed, or on demand through
-            <code>Flush</code>. C# has no destructor that runs at scope exit and a finalizer might
-            never run, so the guarantee moves to the caller, which holds the sink in a
-            <code>using</code> statement. One ordering rule keeps the buffering from reordering
-            output: stdout gets flushed before anything writes to stderr.
-          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_CSharp_TextFinder_Output.md</summary>

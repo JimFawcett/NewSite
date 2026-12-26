@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -130,42 +131,65 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Python Entry Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The binary performs no matching and no file I/O. The command-line library supplies the
-            help, the option listing, and the parse diagnostics, and the binary decides only when to
-            write them and to which stream. A fixed sequence of nine steps runs from parsing through
-            sink construction, help, the option listing, traversal, and the run summary.
+            <code>python_textfinder_entry</code> is the binary - the program a user runs. It stands at
+            both ends of the pipeline: it hands the command line to
+            <code>python_textfinder_cmdline</code>, constructs the <code>StdoutSink</code> and the
+            <code>Dirnav</code> and connects them, starts the <code>Dirnav</code> at each root path,
+            and returns the exit code. It matches nothing and reads no files; those jobs belong to
+            <code>python_textfinder_dirnav</code> and <code>python_textfinder_output</code>.
+            <code>Spec_Python_TextFinder_Entry.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;3.1 (the bare command line), &sect;3.4 (exit codes), &sect;3.5 (the skip-list
+            extension point), &sect;3.6 (the run summary), &sect;4 (the argument vector), and &sect;5.2
+            (usage diagnostics). Section 1 covers the package's two files, <code>entry.py</code> and
+            <code>__main__.py</code>.
           </t-b>
           <t-b>
-            The binary builds the output sink inside a <code>try</code> and then holds it in a
-            <code>with</code> statement. Writing <code>with StdoutSink() as sink:</code> would let an
-            <code>except</code> covering the body also catch the body's own failures; keeping the two
-            apart lets the binary handle a failure to create the sink alone, with exit code 2. The C++
-            implementation reaches the same split with a <code>std::optional</code>, and the C#
-            implementation with a <code>try</code> split from a <code>using</code>.
+            The specification fixes <code>main(argv)</code> as nine startup steps, and the order
+            matters:
+            <ul class="tight">
+              <li>The binary constructs the <code>StdoutSink</code> before it writes anything to
+                stdout, so help, the option listing, and the search output share one buffer and reach
+                the stream in the order written.</li>
+              <li>The binary detects a command line with no switch at all by testing
+                <code>len(argv) == 1</code>, because <code>sys.argv</code> carries the program name in
+                element 0, and prints the option listing instead of searching.</li>
+              <li>When the regular expression will not compile, the binary prints the option listing
+                so the user sees the failing <code>/r</code> line, flushes it, then writes a diagnostic
+                of its own and returns 1. It never writes the interpreter's error text.</li>
+              <li>The binary asks the <code>Dirnav</code> for the run summary only after the last root
+                path returns, since only <code>main</code> knows when that is.</li>
+            </ul>
+            Section 2 walks through all nine steps, including why the binary has no
+            argument-decoding step. Section 3 explains why the sink's construction sits in a
+            <code>try</code> outside the <code>with</code> statement, and Section 4 covers the
+            malformed expression.
           </t-b>
           <t-b>
-            A malformed search expression gets special handling. Unless <code>/v</code> already wrote
-            it, the binary writes the option listing so the user sees the expression that failed,
-            flushes it, then composes a usage diagnostic of its own and writes it to stderr. It does not
-            pass along the interpreter's error text, since that text would change with the interpreter
-            version.
+            The binary owns the skip list of 11 directory names that traversal never enters. A
+            module-level <code>list</code> holds it, and a build-time function,
+            <code>_add_skip_directory</code>, extends it. Python gives the list a weaker guarantee
+            than its siblings in one place and a stronger one in another: a leading underscore is the
+            only thing keeping other modules from calling the function, but the <code>Dirnav</code>
+            receives the list as a <code>tuple</code> it cannot modify. Section 5 covers both.
           </t-b>
           <t-b>
-            Python gives the skip list a weaker guarantee in one place and a stronger one in another.
-            <code>_SKIP_LIST</code> and <code>_add_skip_directory</code> carry a leading underscore,
-            the whole of Python's access control, where C#'s <code>private</code> and C++'s internal
-            linkage block access outright; the specification calls that a stated weakness. The list goes
-            to the traversal as a <code>tuple</code>, which cannot be modified at all - stronger than
-            C#'s <code>IReadOnlyList</code>.
+            TextFinder returns 0 for success, 1 for a usage error, and 2 when the
+            <code>StdoutSink</code> cannot be constructed. A malformed regular expression returns 1,
+            because the user typed it. Every exit is a <code>return</code> from <code>main</code>, so
+            the <code>with</code> statement always releases the sink and flushes stdout. Section 6
+            covers the codes, Section 7 the stderr writes that stay safe when stderr itself is broken,
+            and Section 8 how the program launches without a build step.
           </t-b>
           <t-b>
-            The interpreter decodes the command line before <code>main</code> sees it, so the
-            undecodable-argument exit code the Rust implementation defines has no counterpart here. The
-            page also covers the exit codes, stderr writes that stay safe when stderr itself is broken,
-            how the program launches without a build step, and the full source.
+            The specification itself sits in the collapsed block below this one. Section 9 shows
+            <code>entry.py</code> in full - 87 lines - and the three-line <code>__main__.py</code>.
+            Section 10 explains why the page carries no prompt records: this thread produced one
+            record covering every turn, and it sits on the Process page.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Python_TextFinder_Entry.md</summary>

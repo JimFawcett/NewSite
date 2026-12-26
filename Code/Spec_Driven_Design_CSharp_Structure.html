@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -132,42 +133,64 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Structure Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The three libraries handle command-line parsing, directory navigation and matching, and
-            output, and the console project wires them together. The libraries reference each other
-            in a chain: command-line parsing depends on nothing, navigation depends on parsing, and
-            output depends on navigation for the interface it implements. Nothing references output
-            but the binary.
+            The structure document divides the program into components, fixes which component
+            references which, and sets the language version, framework, and build tools.
+            <code>CSharp_TextFinder_Structure.md</code> is the C# thread's structure document.
+            Spec_TextFinder.md &sect;2 requires every implementation to carry one, and leaves the
+            division into components to it: the project specification fixes what a user sees on
+            stdout, not how the code is organized.
           </t-b>
           <t-b>
-            The document declares one interface, <code>IOutput</code>, as the seam between traversal
-            and the sink, and binds it through a constrained generic parameter, structurally parallel
-            to the C++ and Rust seams. It then states what that binding buys and what it does not. A
-            C# generic over a reference type shares one compiled body, so the constrained call is not
-            devirtualized. The parameter gives a compile-time bound and lets a test substitute its own
-            recorder, but not a direct call. The document records this because an implementer who
-            carried the C++ design across unexamined would believe the seam costs nothing at run time.
+            The document names three class libraries and one console project:
+            <ul class="tight">
+              <li><code>CSharp_TextFinder_Cmdline</code> parses an argument array into a
+                <code>ProgramCommands</code> object.</li>
+              <li><code>CSharp_TextFinder_Dirnav</code> walks the tree, reads and matches files, and
+                formats each result line.</li>
+              <li><code>CSharp_TextFinder_Output</code> writes each finished line to stdout.</li>
+              <li><code>CSharp_TextFinder_Entry</code>, the binary, owns the skip list, connects the
+                three, and produces the executable <code>CSharp_TextFinder</code>.</li>
+            </ul>
+            Lines flow from Cmdline to Dirnav to Output, and Entry wires the pipeline together. The
+            division matches the C++ and Rust ones component for component, spelled in PascalCase,
+            and the types inside a component carry their own names, such as <code>StdoutSink</code>,
+            rather than the component's. Section 1 lists each component's responsibility.
           </t-b>
           <t-b>
-            The build is one solution of nine projects with no third-party package. The framework
-            ships the regex engine, so C# declares no dependency, where Rust declares one crate and
-            C++ gates <code>import std;</code> behind an undocumented CMake opt-in token.
-            <code>Nullable</code> is enabled in every project, because the specifications fix each
-            failure as a returned value or a thrown exception, never as a null.
+            The libraries reference each other in a chain: Dirnav references Cmdline, Output
+            references Dirnav, and only Entry references Output. Each library is a separate project,
+            so a call in the wrong direction fails to build. Dirnav never names the concrete sink, so
+            its unit suite substitutes a <code>Recorder</code> that captures lines instead of writing
+            them. Section 2 covers the chain.
           </t-b>
           <t-b>
-            Unit suites live beside the code they test, as the parent specification asks. That costs
-            each library project one line excluding its test folder, since the .NET SDK otherwise
-            compiles every source file beneath a project. The parent's ban on third-party test
-            frameworks also rules out <code>dotnet test</code>, so each suite is a console program
-            that returns the number of checks that failed.
+            The document declares one interface, the seam between traversal and the sink:
+            <code>IOutput</code> with one method, <code>void Output(string text)</code>.
+            <code>Dirnav&lt;TOutput&gt;</code> takes the concrete sink as a generic type parameter
+            constrained <code>where TOutput : IOutput</code>. A C# generic over a reference type
+            shares one compiled body, so unlike the C++ and Rust seams the call still goes through
+            interface dispatch, and the document says so rather than leaving a reader to assume the
+            seam is free. Section 3 covers the interface.
           </t-b>
           <t-b>
-            The page reproduces the structure document and the four component project files. It
-            carries no prompt record: the Process page summarizes the turn that wrote the structure
-            document and the amendment that fixed its layout.
+            One solution of nine projects builds the program on C# 12 and <code>net8.0</code>, with
+            <code>Nullable</code> enabled in every project. The framework ships the
+            <code>Regex</code> class that Spec_TextFinder.md &sect;6.1 assigns to C#, so the solution
+            declares no package reference at all. Section 4 covers the build. Unit suites sit beside
+            the code they test, as Spec_TextFinder.md &sect;6.2 asks, which costs each library project
+            one <code>&lt;Compile Remove="test/**" /&gt;</code> line, and each suite is a console
+            program rather than a <code>dotnet test</code> project. Section 5 covers that layout.
           </t-b>
+          <t-b>
+            Section 6 shows the 51-line structure document and the four component project files, whose
+            <code>ProjectReference</code> sets read back the chain. Section 7 explains why the page
+            carries no prompt records: this thread produced one record covering every turn, and it
+            belongs to the Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_CSharp_Structure.md</summary>
@@ -343,8 +366,8 @@ CSharp_TextFinder_Entry  ---&gt;  CSharp_TextFinder.exe</code></pre>
           <li><strong>C# 12, target framework <code>net8.0</code>.</strong> The structure document
             holds the language version and the framework once, and each component's Build section
             reads "Per CSharp_TextFinder_Structure.md" and names only its own project.</li>
-          <li><strong>One solution</strong> at the root of the C# folder with four projects for the
-            components and five more for the suites and the demonstration.</li>
+          <li><strong>One solution</strong> of nine projects at the root of the C# folder: four for
+            the components and five for the suites and the demonstration.</li>
           <li><strong><code>Nullable</code> enabled in every project.</strong> The specifications
             fix each failure as a returned value or a thrown exception the caller handles, never as
             a null result, and the compiler is what holds that.</li>

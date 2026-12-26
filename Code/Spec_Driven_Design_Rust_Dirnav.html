@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -134,50 +135,66 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Rust Dirnav Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            Each line reaches the sink as it is produced, and nothing is accumulated for a file. The
-            library announces every failure it meets through the sink rather than returning it, so
-            the caller has nothing to report on its behalf.
+            <code>rust_textfinder_dirnav</code> is the middle of the pipeline and does most of the
+            work. It takes the <code>ProgramCommands</code> that <code>rust_textfinder_cmdline</code>
+            produced, walks the directory tree below each root path, picks the files to search, reads
+            them, matches each line against the regular expression, and formats every result line. It
+            hands each line to <code>Output</code> the moment it produces it, and it writes to no
+            stream itself. <code>Spec_Rust_TextFinder_Dirnav.md</code> specifies it, refining
+            Spec_TextFinder.md &sect;3.2 (traversal), &sect;3.3 (file admission and matching),
+            &sect;3.4 (blocks and announcements), and &sect;3.6 (the run summary).
           </t-b>
           <t-b>
-            The specification rejects several plausible calls by name, each because it is subtly
-            wrong.
+            <code>Dirnav</code> is a struct generic over the <code>Output</code> trait it declares.
+            <code>rust_textfinder_entry</code> creates one value, lending it the sink as a unique
+            borrow and the skip list and commands as shared borrows, and calls <code>search</code>
+            once per root path. <code>new</code> compiles the regular expression once for the whole
+            run and returns <code>Err</code> when it will not compile. <code>search</code> returns
+            nothing: <code>Dirnav</code> announces every failure it meets through
+            <code>Output</code>, so the caller has nothing to report. Section 1 covers the interface.
+          </t-b>
+          <t-b>
+            The work divides into four stages, each with its own section:
             <ul class="tight">
-              <li><code>fs::metadata</code> follows a symbolic link and would hide the case the
-                specification requires be announced.</li>
-              <li><code>Path::extension</code> returns nothing for <code>.gitignore</code>, which the
-                parent specification gives the extension <code>gitignore</code>.</li>
-              <li><code>str::lines</code> implements two of the three line terminators, so a classic
-                Mac OS file would arrive as one line.</li>
-              <li><code>Path::display</code> renders the platform's separator, so the same tree would
-                produce different output on Windows.</li>
-              <li>A directory-walking crate would own the descent this library must own.</li>
+              <li><strong>Traversal</strong> - <code>Dirnav</code> writes its own depth-first
+                recursion, skips symbolic links silently, announces a name that is not valid UTF-8,
+                and prunes directories on the skip list. Section 2.</li>
+              <li><strong>Selection</strong> - a file passes when its extension is on the
+                <code>/p</code> list, or when the list is empty. Section 3.</li>
+              <li><strong>Admission</strong> - a file must be 10 MB or smaller, hold no NUL byte,
+                and be valid UTF-8. When the command needs no file content, <code>Dirnav</code>
+                reports each selected file without opening it. Section 4.</li>
+              <li><strong>Matching and emission</strong> - <code>Dirnav</code> writes a block's path
+                line at the first match and a detail line per match when <code>/n</code> or
+                <code>/L</code> asks for one, then counts what it reached for the run summary.
+                Section 5.</li>
             </ul>
           </t-b>
           <t-b>
-            Several details follow from Rust rather than from the specification.
-            <ul class="tight">
-              <li><code>str::from_utf8</code> supplies all four UTF-8 rejections the specification
-                requires, where C++ writes them out by hand for want of such a call.</li>
-              <li><code>to_string_lossy</code> renders a file name that is not valid UTF-8, where C++
-                writes a helper that walks bytes on POSIX and UTF-16 units on Windows.</li>
-              <li>The hand-written <code>Lines</code> iterator is what lets a search stop reading at
-                the first match.</li>
-            </ul>
+            Several standard-library calls look right and give the wrong answer here, so the
+            specification rejects them by name: <code>fs::metadata</code> follows a symbolic link,
+            <code>Path::extension</code> finds no extension in <code>.gitignore</code>,
+            <code>Path::display</code> renders the platform's separator, and <code>str::lines</code>
+            does not treat a bare CR as a line terminator. Dirnav replaces the last with its own
+            <code>Lines</code> iterator, which also lets a search stop reading at the first match.
+            Sections 2, 3, 5, and 6 cover these choices.
           </t-b>
           <t-b>
-            The library counts the files and directories it accesses and writes the run summary when
-            the binary asks for it. It increments the file count at two call sites rather than inside
-            <code>examine</code>, the one place this implementation's shape forced a choice its
-            siblings did not face. An increment inside <code>examine</code> would miss a file whose
-            metadata cannot be read, and this implementation would count fewer files than the others
-            over the same tree.
+            Two calls do work the C++ implementation writes by hand: <code>str::from_utf8</code>
+            supplies all four UTF-8 rejections, and <code>to_string_lossy</code> renders a name that
+            is not valid UTF-8. Sections 4 and 5 cover them, and Section 5.1 explains why the file
+            count is incremented at two call sites rather than one.
           </t-b>
           <t-b>
-            The page closes with the source and manifest. It carries no prompt records of its own;
-            the three audit items that reach this component sit on the Process page.
+            The specification itself sits in the collapsed block below this one. Section 7 shows
+            <code>lib.rs</code> in full, at 261 lines. Section 8 explains why the page carries no
+            prompt records: the Dirnav specification was written in the same turn as the other four
+            Rust documents, and the three audit items that reach it sit on the Process page.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Rust_TextFinder_Dirnav.md</summary>

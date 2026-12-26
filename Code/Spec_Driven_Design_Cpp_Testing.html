@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -137,48 +138,52 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Testing Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The project specification now requires the same division of every implementation: unit
-            suites one per library component, one integration suite driving the built executable,
-            one demonstration, and a runner per kind.
+            Testing checks the code against the specifications, one stage of the pipeline at a time
+            and then as a whole. Three unit suites test <code>Cmdline</code>, <code>Dirnav</code>,
+            and <code>Output</code> each on its own. One integration suite runs the built
+            <code>Cpp_TextFinder</code> executable, so it tests <code>Entry</code> together with the
+            three libraries it wires up. Spec_TextFinder.md &sect;6.2 requires that division of every
+            implementation, along with a runner script for each kind of suite. The four suites hold
+            185 assertions between them. Section 1 covers them.
           </t-b>
           <t-b>
-            Several test decisions follow from what the specification does and does not promise.
+            The project uses no test framework, because Spec_TextFinder.md &sect;6 confines every
+            implementation to its standard library. Each test module carries its own small
+            <code>Checker</code> struct that records and prints each assertion. Section 2 covers the
+            harness, and Section 3 covers the three batch-file runners that build the project and run
+            the suites.
+          </t-b>
+          <t-b>
+            Several test choices follow from what the specification promises:
             <ul class="tight">
-              <li>The Dirnav and integration suites sort emitted lines before comparing, because the
-                specification leaves a directory's entry order to the filesystem.</li>
-              <li>The integration suite reads captured output back in binary, the only way to assert
-                the LF rule at all.</li>
-              <li>The Dirnav suite supplies its own <code>Recorder</code>, which demonstrates that the
-                class template binds to any <code>Output</code>.</li>
+              <li>The specification leaves a directory's entry order to the filesystem, so suites
+                that walk a directory sort their output lines before comparing them.</li>
+              <li>The specification requires LF line endings, so the integration suite reads captured
+                output back in binary, where no byte is translated.</li>
+              <li>The <code>Dirnav</code> suite supplies its own <code>Recorder</code> sink instead of
+                the real <code>Output</code>, which lets it inspect every line Dirnav produces.</li>
             </ul>
           </t-b>
           <t-b>
-            Batch-file runners build the project before the first suite, set up the MSVC environment
-            when the shell lacks it, report a suite that was never built as a failure, and return the
-            number of failed suites. Each suite names every assertion as a claim from the
-            specification, so a passing run reads as coverage rather than only as a number.
+            The integration suite also runs the shared fixture: 31 command lines run against one
+            committed test tree, each compared with a recorded stdout and exit code that all four
+            implementations must match. Section 4 covers it. Sections 5 and 6 show the captured
+            output of every suite, with each assertion named as a claim from the specification.
           </t-b>
           <t-b>
-            The integration suite drives the shared fixture of Spec_TextFinder.md Section 6.2: 31
-            command lines run against one committed test tree, each compared with a recorded stdout
-            and exit code. It quotes every argument, because <code>cmd.exe</code> would otherwise
-            strip the <code>^</code> from <code>/r ^alpha</code> and let one case pass whether or
-            not the code under test is right.
+            On the first run, 8 integration assertions failed on text that looked identical: help
+            text and usage diagnostics arrived on Windows with CRLF line endings. Section 7 covers
+            that finding, how the assertion counts moved with later specification changes, and one
+            rule no suite checks yet.
           </t-b>
           <t-b>
-            On the first run the unit suites passed and eight integration assertions failed on text
-            that looked identical: help text and usage diagnostics arrived CRLF-translated on
-            Windows. The tests normalized those two comparisons, and a later startup reordering
-            closed the help-text half. Each later move in the assertion counts followed a
-            specification change rather than a test change.
+            Section 8 holds the conversation that produced the suites, the runners, and the harness
+            decision.
           </t-b>
-          <t-b>
-            The page names one rule the suites do not check - a file name that will not render as
-            text - as an open gap, since no fixture builds such a name. It closes with the prompt
-            record.
-          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Cpp_Testing.md</summary>

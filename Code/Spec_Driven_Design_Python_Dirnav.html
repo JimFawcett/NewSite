@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -94,7 +95,7 @@
         href="https://github.com/JimFawcett/NewSite/tree/main/Code/Projects/Spec_driven_TextFinder/Python_Spec_driven_TextFinder/Python_Spec_driven_Dirnav">Spec-Driven</a>
       <div id="pagetitle" class="header">
         <h2 id="title">Spec-Driven Python: Dirnav</h2>
-        <h4 class="indent" id="subtitle">206 lines that walk the tree, read the files, and format every block</h4>
+        <h4 class="indent" id="subtitle">two files, 206 lines, that walk the tree, read the files, and format every block</h4>
       </div>
       <div class="header" style="position:relative; padding:0.0em 0em 0.25em 0em; margin-top:0.05em; border:2px solid var(--dark);">
         <a class="repoLinks" href="Spec_Driven_Design_Introduction.html" style="color:var(--atten); margin-top:0.25em; margin-left:1.5em;">Process</a>
@@ -131,42 +132,75 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Python Dirnav Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The library writes to no stream itself. Every line goes through the <code>Output</code>
-            protocol, which the sink implements. Because the bound is structural, any object carrying
-            the one method satisfies it, so a test recorder needs no import from this library;
-            <code>abc.ABC</code> is rejected for that reason.
+            <code>python_textfinder_dirnav</code> is the middle of the pipeline and does most of the
+            work. It takes the <code>ProgramCommands</code> that <code>python_textfinder_cmdline</code>
+            produced, walks the directory tree below each root path, picks the files to search, reads
+            them, matches each line against the regular expression, and formats every result line. It
+            hands each line to <code>Output</code> the moment it produces it, and it writes to no
+            stream itself. <code>Spec_Python_TextFinder_Dirnav.md</code> specifies it, refining
+            Spec_TextFinder.md &sect;3.2 (traversal), &sect;3.3 (file admission and matching),
+            &sect;3.4 (blocks and announcements), and &sect;3.6 (the run summary).
           </t-b>
           <t-b>
-            The specification rejects more than twenty standard-library facilities by name, and most of
-            them would change which files are searched, which lines match, or which path a line reports.
+            <code>Dirnav</code> is a plain class, not a generic one. <code>python_textfinder_entry</code>
+            creates one instance, passing it the concrete sink, the skip list as a <code>tuple</code>,
+            and the parsed commands. It calls <code>search</code> once per root path and
+            <code>emit_run_summary</code> once after the last. The constructor compiles the expression
+            once for the whole run and lets <code>re.error</code> propagate when the pattern will not
+            compile. <code>search</code> returns nothing: Dirnav announces every failure it meets
+            through <code>Output</code>, so the caller has nothing to report. Section 1 covers the
+            interface. Section 2 covers the seam: <code>Output</code> is a <code>typing.Protocol</code>,
+            so a test recorder satisfies it by carrying the one method and needs no import from this
+            library.
+          </t-b>
+          <t-b>
+            The work divides into four stages, each with its own section:
             <ul class="tight">
-              <li><code>os.walk</code> groups directories ahead of files, which the project specification
-                forbids, and owns the descent that <code>/s</code> and the skip list must decide.</li>
-              <li><code>os.path.splitext</code> and <code>Path.suffix</code> both report no extension for
-                <code>.gitignore</code>, where the project fixes it as <code>gitignore</code>.</li>
-              <li><code>str.splitlines()</code> splits on eight terminators the project does not
-                recognize.</li>
-              <li><code>DirEntry.is_dir()</code> and <code>is_file()</code> follow a link by default,
-                which the project forbids, so every call writes the argument out.</li>
+              <li><strong>Traversal</strong> - Dirnav writes its own depth-first recursion over
+                <code>os.scandir</code>, skips symbolic links silently, and prunes directories on the
+                skip list. Every kind test writes out <code>follow_symlinks=False</code>, because the
+                default follows a link. Section 3.</li>
+              <li><strong>Selection</strong> - a file passes when its extension is on the
+                <code>/p</code> list, or when the list is empty. The comparison is case-insensitive on
+                Windows and case-sensitive on POSIX, decided by a test of <code>os.name</code> at
+                import. Section 5.</li>
+              <li><strong>Admission</strong> - a file must be 10 MB or smaller, hold no NUL byte, and
+                decode as strict UTF-8. When the command needs no file content, Dirnav reports each
+                selected file without opening it. Section 6.</li>
+              <li><strong>Matching and emission</strong> - Dirnav writes a block's path line at the
+                first match and a detail line per match when <code>/n</code> or <code>/L</code> asks
+                for one, and builds every emitted path with <code>/</code> on every platform. Section
+                7. Section 8 covers the two counts behind the run summary.</li>
             </ul>
           </t-b>
           <t-b>
-            One rule resolves the opposite way here from C#, and the specification wins over what the
-            language makes easy. CPython decodes a filename with <code>surrogateescape</code>, so a name
-            that is not valid UTF-8 arrives as text that <em>can</em> be opened, where the C# runtime
-            substitutes U+FFFD and loses that ability. The project requires such a file be announced
-            rather than searched, so the library runs an explicit surrogate test and gives up a file it
-            could have read. That is the price of the match set the project guarantees: a tree holding
-            such a name would otherwise yield one result set here and another in C#.
+            The specification rejects more than 20 standard-library facilities by name, most of them because they
+            would change which files are searched, which lines match, or which path a line reports.
+            <code>os.walk</code> groups directories ahead of files, <code>os.path.splitext</code> finds
+            no extension in <code>.gitignore</code>, and <code>str.splitlines()</code> splits on eight
+            terminators the project does not recognize. Each rejection appears with the rule it
+            concerns, in Sections 1 through 7.
           </t-b>
           <t-b>
-            The library also keeps the two counts behind the end-of-run summary line. One case the
-            project specification leaves open - a directory whose name cannot render - first came up in
-            this implementation. The Dirnav specification settles it as not counted, and the reading
-            still awaits the user's confirmation. The page closes with the full source.
+            One rule resolves the opposite way from C#. CPython decodes a file name that is not valid
+            UTF-8 into text it <em>can</em> open, but Spec_TextFinder.md &sect;3.4 requires such a file
+            be announced rather than searched. Dirnav therefore runs an explicit surrogate test and
+            gives up a file it could have read. Section 4 follows that decision through. The same case
+            for a directory raised a counting question no earlier thread met, and Section 8 explains
+            why the specification reads it as not counted, a reading Important_Notes.md N2 still holds
+            open.
           </t-b>
+          <t-b>
+            The specification itself sits in the collapsed block below this one. Section 9 shows
+            <code>output.py</code> and <code>dirnav.py</code> in full, 206 lines together, and records
+            one guard in <code>_join</code> that no document asks for. Section 10 explains why the page
+            carries no prompt records: the Python thread produced one record covering every turn, and
+            it sits on the Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Python_TextFinder_Dirnav.md</summary>
@@ -321,6 +355,12 @@ class Dirnav:
         evaluates the regular expression against each line, and formats every matching file into the
         block Spec_TextFinder.md &sect;3.4 fixes, emitting each of its lines as it is produced. It is
         the only component that touches file contents, and it writes to no stream.
+      </t-b>
+      <t-b>
+        Spec_Python_TextFinder_Dirnav.md rejects more than 20 standard-library facilities by name, and most of
+        them would change which files are searched, which lines match, or which path a line reports.
+        This page names each one in the section that holds its rule, starting with
+        <code>re.ASCII</code> below.
       </t-b>
 <pre><code class="language-python">@runtime_checkable
 class Output(Protocol):
@@ -894,7 +934,9 @@ class Dirnav:
       <h3>9. &nbsp;Source</h3>
       <t-b>
         Two files, 206 lines together. <code>output.py</code> holds the protocol and nothing else, so
-        that a reader who wants the seam does not have to find it inside the traversal.
+        that a reader who wants the seam does not have to find it inside the traversal. The package's
+        third file, the 6-line <code>__init__.py</code>, only re-exports <code>Dirnav</code> and
+        <code>Output</code>, and this section does not show it.
       </t-b>
       <h5 class="indent">Python_Spec_driven_Dirnav/src/python_textfinder_dirnav/output.py</h5>
 <pre><code class="language-python"># output.py - the sink protocol Dirnav emits through

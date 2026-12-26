@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -130,49 +131,58 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Rust Testing Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The integration suite drives the built executable because the binary's behavior is its
-            startup sequence, its exit codes, and its stream routing, and only running it exercises
-            those. One of its 23 tests runs all 31 cases of the shared fixture, comparing the
-            binary's stdout and exit code with the answers every implementation must reproduce.
+            Testing checks the code against the specifications, one stage of the pipeline at a time
+            and then as a whole. Three unit suites test <code>rust_textfinder_cmdline</code>,
+            <code>rust_textfinder_dirnav</code>, and <code>rust_textfinder_output</code> each on its
+            own. One integration suite runs the built <code>rust_textfinder</code> executable, so it
+            tests <code>rust_textfinder_entry</code> together with the three libraries it wires up.
+            Spec_TextFinder.md &sect;6.2 requires that division of every implementation, along with a
+            runner script for each kind of suite, and Rust is the first implementation written
+            against it. The four suites hold 90 tests between them. A Rust test holds as many
+            assertions as its claim needs, so that count does not compare with the C++ assertion
+            count. Section 1 covers the suites.
           </t-b>
           <t-b>
-            The suites use no test framework, and in Rust that costs nothing.
+            The project uses no test framework, because Spec_TextFinder.md &sect;6 confines every
+            implementation to its standard library, and in Rust that costs nothing:
+            <code>#[test]</code>, <code>assert_eq!</code>, and <code>cargo test</code> ship with the
+            language. Section 2 covers the harness, and Section 3 covers the three batch-file runners
+            that build the workspace and run the suites.
+          </t-b>
+          <t-b>
+            Several test choices follow from what the specification promises or from where the code
+            lives:
             <ul class="tight">
-              <li><code>#[test]</code>, <code>assert_eq!</code>, and <code>cargo test</code> ship with
-                the language, where C++ writes a <code>Checker</code> struct into each of four test
-                modules to get the same three things.</li>
-              <li>Unit suites live inside each crate so they can reach private items. The integration
-                suite lives outside so it sees the binary, whose path Cargo supplies as a compile-time
-                literal.</li>
-              <li>The Output suite depends on the harness running each test on its own thread, since
-                the one-sink flag is a <code>thread_local!</code>.</li>
-            </ul>
-            Wherever more than one file is involved, the Dirnav and integration suites sort output
-            before comparing, because the specification leaves directory order to the filesystem.
-          </t-b>
-          <t-b>
-            Three batch-file runners build the workspace, bracket each suite with a banner, and return
-            the number of failed suites as their exit code. A failed build counts every suite as
-            failed rather than skipping it. The page shows the captured output of a passing run,
-            where the test names read as the specification restated as claims.
-          </t-b>
-          <t-b>
-            Every suite passes, and the page names four claims the suites read rather than check.
-            <ul class="tight">
-              <li>The unrenderable-name rule, which cost two implementations a code change, is tested
-                in neither.</li>
-              <li>No test provokes a failed write.</li>
-              <li>Neither path to exit code 2 is reachable from a test.</li>
-              <li>The captured run is Windows only, so the POSIX branches go unexercised. A second
-                machine would close that gap without a line of new test code.</li>
+              <li>The specification leaves a directory's entry order to the filesystem, so suites
+                that walk a directory sort their output lines before comparing them.</li>
+              <li>Each unit suite sits inside its crate as <code>src/unit_tests.rs</code>, so it can
+                reach private items. The integration suite sits in <code>tests/</code>, and Cargo
+                supplies the executable's path as a compile-time literal.</li>
+              <li>The <code>rust_textfinder_dirnav</code> suite supplies its own
+                <code>Recorder</code> sink instead of the real <code>StdoutSink</code>, which lets it
+                inspect every line <code>Dirnav</code> produces.</li>
             </ul>
           </t-b>
           <t-b>
-            The page carries no prompt records, because the turn that wrote the suites and runners
-            left none.
+            The integration suite also runs the shared fixture: 31 command lines run against one
+            committed test tree, each compared with a recorded stdout and exit code that all four
+            implementations must match. One test runs all 31. Section 4 covers it. Sections 5 and 6
+            show the captured output of every suite, with each test named as a claim from the
+            specification.
           </t-b>
+          <t-b>
+            Every suite passes, and Section 7 names four claims no suite checks: the unrenderable-name
+            rule, a failed write, both paths to exit code 2, and the POSIX branches, since the captured
+            run is Windows only.
+          </t-b>
+          <t-b>
+            Section 8 explains why the page carries no prompt records: the turn that wrote the suites
+            and runners left none.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Rust_Testing.md</summary>

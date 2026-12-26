@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -130,45 +131,57 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Rust Cmdline Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The library performs no traversal, no matching, no file I/O, and no stream writing. It
-            renders the help text, the usage line, and the resolved option listing as strings, and
-            the binary decides when and where each one goes.
+            <code>rust_textfinder_cmdline</code> is the first stage of the pipeline. The binary hands
+            it the decoded command line as a slice of strings, and it returns a
+            <code>ProgramCommands</code> struct holding a value for each of the nine switches - the one
+            the user typed, or the default. <code>rust_textfinder_dirnav</code> reads that struct to
+            decide what to search and how to report it. The library opens no stream, touches no
+            filesystem, and matches nothing. <code>Spec_Rust_TextFinder_Cmdline.md</code> specifies it,
+            refining Spec_TextFinder.md &sect;4 (switch syntax), &sect;5 (the nine switches and their
+            defaults), &sect;5.1 (help text), &sect;5.2 (usage diagnostics), and &sect;5.3 (the option
+            listing).
           </t-b>
           <t-b>
-            A written-out <code>Default</code> implementation is the sole authority in code for the
-            nine defaults. <code>#[derive(Default)]</code> would not do, since four fields need a
-            value the derive cannot produce. The unit suite asserts each default against the
-            specification separately, rather than asserting the struct equals its own
-            <code>Default</code>, which would compare the code against itself.
+            The library exports one struct and four functions: <code>parse</code>, which returns a
+            <code>Result</code> holding the struct or a complete diagnostic, and
+            <code>help_text</code>, <code>usage_line</code>, and <code>options_text</code>, which
+            return text for the binary to write. Because <code>parse</code> takes strings the binary
+            already decoded, the 30 unit tests hand it slices directly and none spawns a process.
+            Section 1 covers the interface.
           </t-b>
           <t-b>
-            Parsing stops at the first violation and returns no partial result. Each switch takes the
-            next token as its argument, and a repeated switch replaces the earlier value, except for
-            root paths, which accumulate. The switch-token rule separates "not a switch" from
-            "unrecognized switch", so no token fits both and two implementations following the
-            specification cannot report different reasons for the same token.
-          </t-b>
-          <t-b>
-            Several rules guard against a plausible wrong call rather than starting from scratch.
+            Three decisions shape the code:
             <ul class="tight">
-              <li><code>switch_letter</code> walks a <code>Chars</code> iterator, because
-                <code>len()</code> counts bytes, and a two-character token holding one non-ASCII
-                character would be refused by the wrong route.</li>
-              <li>Extension trimming tests the six whitespace characters the parent specification
-                names and no others. The page rejects <code>str::trim</code> for trimming too much and
-                <code>char::is_ascii_whitespace</code> for trimming one character too little - the
-                omission that sent the whitespace rule up to the parent specification.</li>
-              <li>The exhaustive <code>match</code> over the switch letter carries an arm no input
-                reaches. The page marks it as the compiler's requirement rather than a second
-                validation.</li>
+              <li>A written-out <code>Default</code> implementation holds the nine defaults, and
+                nothing else in the Rust code does. <code>#[derive(Default)]</code> would not do,
+                since four fields need a value the derive cannot produce. Section 2 covers it.</li>
+              <li><code>parse</code> reads switches left to right and stops at the first error. The
+                specification separates "not a switch" from "unrecognized switch" so every bad token
+                has exactly one diagnostic, and <code>switch_letter</code> walks a
+                <code>Chars</code> iterator so a multi-byte token is measured in characters, not
+                bytes. Section 3 covers the parsing rules.</li>
+              <li>The <code>/p</code> list is split, trimmed, stripped of one leading dot, and trimmed
+                again, testing only the six whitespace characters Spec_TextFinder.md &sect;5 names.
+                The page rejects <code>str::trim</code> and <code>char::is_ascii_whitespace</code> by
+                name. Section 4 covers it.</li>
             </ul>
           </t-b>
           <t-b>
-            The page closes with the source. It carries no prompt records of its own; the two audit
-            items that reach this component sit on the Process page.
+            The library renders the help text, the usage line, and the option listing, but writes
+            none of them; the binary decides when and where each one goes. Section 5 covers the three
+            functions.
           </t-b>
+          <t-b>
+            The specification itself sits in the collapsed block below this one. Section 6 shows
+            <code>lib.rs</code> in full - 191 lines, of which the help body is 21. Section 7 explains
+            why the page carries no prompt records: the Cmdline specification was written in the same
+            turn as the other four Rust documents, and the two audit items that reach it sit on the
+            Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Rust_TextFinder_Cmdline.md</summary>

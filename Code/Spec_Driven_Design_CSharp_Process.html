@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -136,45 +137,80 @@
         </t-b>
       </div>
 
+      <div class="sidenote">
+        <t-b>
+          <strong>Content Structure:</strong><br>
+          The pages in this thread start with a &quot;Basics&quot; details block that
+          covers the topic in intermediate detail intended for those not already familiar
+          with the C# implementation.
+        </t-b>
+        <t-b>
+          The remaining content below the "Basics" provides much more detail at a level
+          needed by a development team.
+        </t-b>
+      </div>
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Process Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The parent specification, <code>Spec_TextFinder.md</code>, fixes what a user sees and
-            hands four decisions to the component specifications: the type of the argument vector,
-            the signature of the skip-list extension point, the wording of anything written to
-            stderr, and which library facility implements each rule. The C# component
-            specifications settle those decisions before any code exists, and the code derives from
-            them. That ordering is what spec-driven means here.
+            In spec-driven design, the code derives from written specifications, not the other way
+            round. The developer writes and refines the specifications in conversation with an AI
+            assistant, and the assistant then writes the code from those specifications.
+            <a target="_blank" href="Spec_Driven_Design_Process_Constitution.html">Constitution.md</a>
+            holds the assistant to two rules: code comes only from the project's <code>Spec*.md</code>
+            and <code>*Structure.md</code> files, and the assistant modifies nothing outside the
+            project tree without an explicit request.
           </t-b>
           <t-b>
-            Four of the C# answers changed the shape of the code, and the language forced each one.
-            <ul class="tight">
-              <li>C# has no free functions and no result type, so the four command-line entry points
-                become static methods of one class, and parsing is a <code>TryParse</code> with two
-                <code>out</code> parameters.</li>
-              <li><code>Console.WriteLine</code> writes CRLF on Windows, so the sink replaces the
-                framework's writer with one that writes LF. This case is the argument that promoted
-                the terminator rule from the C++ Output specification to the parent.</li>
-              <li>C# has no destructor that runs at scope exit, so the guarantee that output gets
-                flushed moves from the sink to the caller's <code>using</code> statement.</li>
-              <li>One assembly runs on both Windows and POSIX, so the platform test runs at run
-                time, where the C++ and Rust implementations decide at compile time.</li>
-            </ul>
+            C# was the third of four implementations, after C++ and Rust and ahead of Python, so it
+            started from a project specification that six reviews had already settled. The C# process
+            ran in five steps:
+            <ol class="tight">
+              <li>Start from the project specification, <code>Spec_TextFinder.md</code>, which fixes
+                what TextFinder does in every language and hands four decisions to the component
+                specifications.</li>
+              <li>Write a structure document, <code>CSharp_TextFinder_Structure.md</code>, that divides
+                the program into three libraries - <code>CSharp_TextFinder_Cmdline</code>,
+                <code>CSharp_TextFinder_Dirnav</code>, and <code>CSharp_TextFinder_Output</code> - and
+                one binary, <code>CSharp_TextFinder_Entry</code>.</li>
+              <li>Before writing code, stop and ask two questions: how far one pass should go, and
+                which sibling material the assistant may draw on. The developer answered "specs, then
+                code, then suites" and "documents alone".</li>
+              <li>Write one specification per component, each naming what the project specification
+                delegates to it.</li>
+              <li>Have the assistant write the code and suites from the specifications, then build
+                them, test them, and run the demonstration.</li>
+            </ol>
           </t-b>
           <t-b>
-            Writing the code forced three corrections to the specifications, and each fix went into
-            the document before it went into the code, as the constitution requires.
+            Section 2 lists the four decisions the project specification delegates: the argument
+            vector's type, the skip-list extension point's signature, the wording of anything written
+            to stderr, and which library facility implements each rule. Section 3 covers the four
+            answers the language forced on the code: no free functions, a writer that emits LF instead
+            of CRLF, a flush with no destructor to run it, and one assembly that tests its platform at
+            run time.
           </t-b>
           <t-b>
-            The page qualifies its own evidence on two counts. The thread took the documents-alone
-            route, but both sibling implementations were already in the session's context from
-            earlier work, which makes the result weaker evidence than a clean-room derivation. The
-            suites passed on their first run, which shows only that the code matches a specification
-            the same author wrote hours earlier. The C++ first run, by contrast, failed eight
-            assertions and exposed a real contradiction between two specification sections. The page
-            closes with the full prompt record.
+            The C# thread ran no review of its own. Writing the code found three things the
+            specifications had wrong or had left out, and each fix went into the document before the
+            code. The first build failed on one error, and all 157 checks across four suites passed on
+            their first run. Section 4 covers the corrections and the build.
           </t-b>
+          <t-b>
+            The assistant wrote the structure document with <code>Cpp_TextFinder_Structure.md</code> as
+            an example, because the prompt asked for it. It wrote the code from the documents alone,
+            but the C++ and Rust specifications and sources were already in the session's context.
+            Section 5 explains why that, and the first-run pass, make weaker evidence than they sound.
+          </t-b>
+          <t-b>
+            Each conversation is saved as a <code>Prompts_*.md</code> record that quotes the
+            developer's prompts verbatim and summarizes the assistant's replies. The records document
+            the process; they are not inputs to code. The C# thread carries 1 record, covering six
+            turns, and it closes this page. The remaining seven pages cover the structure, each of the
+            four components, the tests, and a demonstration run.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_CSharp_Process.md</summary>
@@ -207,7 +243,8 @@
         <t-b>
           <strong>Background:</strong>
           <a target="_blank" href="Spec_Driven_Design_Context.html">Spec-Driven Design: Context</a>
-          - one page, in no thread, on what a language model forgets between requests.
+          - the first page of the References thread, on what a language model forgets between
+          requests.
         </t-b>
         <t-b>
           It matters here because a model keeps nothing from one request to the next. That is why
@@ -343,7 +380,23 @@
       <a id="resolved"></a>
       <h3>3. &nbsp;Where C# Answered Differently</h3>
       <t-b>
-        Four answers changed the shape of the code rather than a detail of it.
+        Four answers changed the shape of the code rather than a detail of it, and the language
+        forced each one:
+        <ul class="tight">
+          <li>C# has no free functions and no result type, so the four command-line entry points
+            become static methods of one class, and parsing is a <code>TryParse</code> with two
+            <code>out</code> parameters.</li>
+          <li><code>Console.WriteLine</code> writes CRLF on Windows, so the sink replaces the
+            framework's writer with one that writes LF. This case is the argument that promoted
+            the terminator rule from the C++ Output specification to the parent.</li>
+          <li>C# has no destructor that runs at scope exit, so the guarantee that output gets
+            flushed moves from the sink to the caller's <code>using</code> statement.</li>
+          <li>One assembly runs on both Windows and POSIX, so the platform test runs at run
+            time, where the C++ and Rust implementations decide at compile time.</li>
+        </ul>
+      </t-b>
+      <t-b>
+        The four subsections below take each one in turn.
       </t-b>
 
       <a id="nofree"></a>

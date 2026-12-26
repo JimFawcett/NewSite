@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -129,46 +130,48 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Rust Output Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The parent specification requires that the runtime not translate the line terminator.
-            Rust's standard output writes the bytes it is given, so this crate meets the requirement
-            by doing nothing, where the C++ sink needs a mode call, two headers, and a failure path.
-            Both binaries construct the sink before any write to stdout, for different reasons: C++
-            because the mode is a property of the stream, Rust because the sink owns the only stdout
-            handle.
+            <code>rust_textfinder_output</code> is the last stage of the pipeline: the sink.
+            <code>rust_textfinder_dirnav</code> hands its <code>StdoutSink</code> each finished line -
+            a block line, an announcement, or the run summary - and the sink writes that line to stdout
+            followed by a single LF. It adds nothing else and takes no configuration, because
+            <code>Dirnav</code> has already done all the formatting. <code>rust_textfinder_entry</code>
+            constructs it, writes help and the option listing through its <code>write_text</code>,
+            and lends it to <code>Dirnav</code>. <code>Spec_Rust_TextFinder_Output.md</code> specifies
+            it, refining Spec_TextFinder.md &sect;3.4, which routes every block line and announcement
+            through the output component and fixes LF as the line terminator on every platform.
+            Section 1 covers the type.
           </t-b>
           <t-b>
-            The sink allows one instance per process. <code>new</code> yields <code>Some</code> once
-            and <code>None</code> thereafter, because two independent buffers over one stdout would
-            reorder the output, silently and only under load. <code>Default</code> is deliberately
-            not implemented, since it would offer callers a constructor that silently produces a
-            second buffer. That <code>None</code> is one of the two paths to exit code 2.
-          </t-b>
-          <t-b>
-            The sink absorbs write failures rather than reporting them, and the specification states
-            three properties of that sequence.
+            The specification gives the sink four jobs beyond writing:
             <ul class="tight">
-              <li>It flushes stdout before writing its notice, so every buffered line reaches the
-                stream ahead of the explanation.</li>
-              <li>It writes one notice, not one per discarded line, and discards everything after.</li>
-              <li>No caller sees the failure: traversal continues, and the exit code does not
-                change.</li>
+              <li><strong>No stream mode.</strong> Rust's standard output does not translate LF to
+                CRLF, so the sink meets &sect;3.4 by doing nothing, where the C++ sink sets binary
+                mode on Windows. Section 2.</li>
+              <li><strong>One sink per process.</strong> <code>new</code> returns <code>Some</code>
+                once and <code>None</code> after, because two buffers over one stdout would reorder
+                the output under load. That <code>None</code> leads <code>rust_textfinder_entry</code>
+                to exit with code 2. Section 3.</li>
+              <li><strong>Absorbing write failures.</strong> When a write fails, the sink flushes
+                stdout, writes one <code>output failed</code> notice to stderr, and discards everything
+                after it. No caller learns of the failure, and the exit code does not change. Section
+                4.</li>
+              <li><strong>One flush.</strong> The sink buffers stdout in a <code>BufWriter</code> and
+                flushes it when it is dropped, or on demand through <code>flush</code>, and stdout is
+                flushed before anything reaches stderr so a diagnostic never arrives ahead of the
+                lines it explains. Section 5.</li>
             </ul>
-            A method returning <code>()</code> where the operation returns a <code>Result</code> is
-            usually a smell; here it is the interface the structure document asked for.
           </t-b>
           <t-b>
-            The sink buffers output and performs no flush per line. It flushes when the binary drops
-            it on the way out, and an on-demand flush serves the one case that needs the buffer
-            drained earlier. The specification names the flush on drop separately, because it is the
-            write most likely to be the first one that fails. One rule keeps the buffering from
-            reordering output: stdout is flushed before any write to stderr.
+            The specification itself sits in the collapsed block below this one. Section 6 shows
+            <code>lib.rs</code> in full - 83 lines against a 104-line specification, the smallest
+            library source in the project. Section 7 explains why the page carries no prompt records:
+            the Output specification was written in the same turn as the other four Rust documents,
+            and the three audit items that reach it sit on the Process page.
           </t-b>
-          <t-b>
-            The page closes with the source. It carries no prompt records of its own; the three audit
-            items that reach this component sit on the Process page.
-          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Rust_TextFinder_Output.md</summary>

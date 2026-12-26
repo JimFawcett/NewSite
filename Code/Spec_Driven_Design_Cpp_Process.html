@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -135,49 +136,69 @@
         </t-b>
       </div>
 
+      <div class="sidenote">
+        <t-b>
+          <strong>Content Structure:</strong><br>
+          The pages in this thread start with a &quot;Basics&quot; details block that
+          covers the topic in intermediate detail intended for those not already familiar
+          with the C++ implementation.
+        </t-b>
+        <t-b>
+          The remaining content below the "Basics" provides much more detail at a level
+          needed by a development team.
+        </t-b>
+      </div>
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Process Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            Writing four component specifications from one project specification forced decisions the
-            project specification deliberately leaves open. A specification that reads correctly alone
-            still leaves choices the code cannot avoid making, and the constitution requires asking
-            about them rather than filling them in.
+            In spec-driven design, the code derives from written specifications, not the other way
+            round. The developer writes and refines the specifications in conversation with an AI
+            assistant, and the assistant then writes the code from those specifications.
+            <a target="_blank" href="Spec_Driven_Design_Process_Constitution.html">Constitution.md</a>
+            holds the assistant to two rules: code comes only from the project's <code>Spec*.md</code>
+            and <code>*Structure.md</code> files, and the assistant modifies nothing outside the
+            project tree without an explicit request.
           </t-b>
           <t-b>
-            Four resolutions changed the shape of the code rather than a detail of it.
-            <ul class="tight">
-              <li>Ten rules left the C++ Dirnav specification for the project specification, because
-                each changes emitted output and so binds all four languages.</li>
-              <li>Dirnav's <code>bool</code> return lost its only consumer once Dirnav announced its
-                own root failures, and <code>search</code> now returns <code>void</code>.</li>
-              <li>The cross-document review found the <code>/v</code> listing written to stdout before
-                the output component configured stdout, and the user swapped the two steps.</li>
-              <li>The same review found a specification calling a module name as though it were a
-                namespace - code that could not compile as described.</li>
-            </ul>
+            C++ was the first of four implementations, so it is where the specifications met code for
+            the first time. The C++ process ran in five steps:
+            <ol class="tight">
+              <li>Start from the project specification, <code>Spec_TextFinder.md</code>, which fixes
+                what TextFinder does in every language.</li>
+              <li>Write a structure document, <code>Cpp_TextFinder_Structure.md</code>, that divides
+                the program into three libraries - <code>Cmdline</code>, <code>Dirnav</code>, and
+                <code>Output</code> - and one binary, <code>Entry</code>.</li>
+              <li>Write one specification per component. Each cites the project specification sections
+                it refines rather than restating them.</li>
+              <li>Review every document. The assistant lists inconsistencies and gaps without editing,
+                the developer answers each item, and the assistant applies the answers in one pass. A
+                final review reads all five specifications together.</li>
+              <li>Have the assistant write the code from the specifications alone, then build it, test
+                it, and run it against the project's own tree.</li>
+            </ol>
           </t-b>
           <t-b>
-            The assistant wrote the four sources in one turn from the five specifications and the
-            structure document. The build and the tests then found what no specification anticipated.
-            <ul class="tight">
-              <li>CMake gates <code>import std;</code> behind an undocumented opt-in token, which the
-                assistant extracted from the CMake executable.</li>
-              <li>Helpers placed in an anonymous namespace inside a module interface left five
-                unresolved externals at link time.</li>
-              <li>Eight integration assertions failed on text that looked identical - the signature of
-                CRLF against LF.</li>
-            </ul>
+            The reviews do most of the work. A specification that reads correctly on its own still
+            leaves decisions the code cannot avoid making, and six reviews returned 83 such items. The
+            constitution requires the assistant to ask about each one rather than fill the gap from
+            example code, so every decision lands in a document where the next implementation can find
+            it.
           </t-b>
           <t-b>
-            The line-ending failures came from help text and usage diagnostics, the two outputs that
-            bypass the binary-mode sink. The integration suite normalizes line endings in those two
-            comparisons. Help text now follows the sink's construction and carries LF, while stderr
-            keeps the platform's terminator by design.
+            Building turned up three problems no specification anticipated: a CMake opt-in token for
+            <code>import std;</code>, a linkage error in a module interface, and CRLF line endings on
+            Windows. Sections 4 and 5 cover each one.
           </t-b>
           <t-b>
-            The page closes with the two cross-component prompt records.
+            Each conversation is saved as a <code>Prompts_*.md</code> record that quotes the
+            developer's prompts verbatim and summarizes the assistant's replies. The records document
+            the process; they are not inputs to code. The C++ thread carries 14 of them, and the two
+            that reach across every component close this page. The remaining seven pages cover the
+            structure, each of the four components, the tests, and a demonstration run.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Cpp_Process.md</summary>
@@ -224,7 +245,8 @@
         <t-b>
           <strong>Background:</strong>
           <a target="_blank" href="Spec_Driven_Design_Context.html">Spec-Driven Design: Context</a>
-          - one page, in no thread, on what a language model forgets between requests.
+          - the first page of the References thread, on what a language model forgets between
+          requests.
         </t-b>
         <t-b>
           It matters here because a model keeps nothing from one request to the next. That is why
@@ -363,7 +385,20 @@
       <a id="resolved"></a>
       <h3>3. &nbsp;Ambiguities Found and Resolved</h3>
       <t-b>
-        Four resolutions changed the shape of the code rather than a detail of it.
+        Four resolutions changed the shape of the code rather than a detail of it:
+        <ul class="tight">
+          <li>Ten rules left the C++ Dirnav specification for the project specification, because
+            each changes emitted output and so binds all four languages.</li>
+          <li>Dirnav's <code>bool</code> return lost its only consumer once Dirnav announced its
+            own root failures, and <code>search</code> now returns <code>void</code>.</li>
+          <li>The cross-document review found the <code>/v</code> listing written to stdout before
+            the output component configured stdout, and the user swapped the two steps.</li>
+          <li>The same review found a specification calling a module name as though it were a
+            namespace - code that could not compile as described.</li>
+        </ul>
+      </t-b>
+      <t-b>
+        The four subsections below take each one in turn.
       </t-b>
 
       <a id="promoted"></a>
@@ -430,8 +465,9 @@
       <a id="building"></a>
       <h3>4. &nbsp;What Building Turned Up</h3>
       <t-b>
-        The four sources were written in one turn, from the five specifications and nothing else.
-        Three things came up that no specification could have anticipated.
+        The assistant wrote the four sources in one turn, from the five specifications and the
+        structure document and nothing else. The build and the tests then turned up three things
+        no specification could have anticipated.
       </t-b>
       <t-b>
         <ul class="tight">

@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -134,48 +135,73 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Dirnav Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The walk is explicit recursion over a lazy enumeration, so the library handles entries as
-            the filesystem yields them, without collecting or reordering them. It steps the
-            enumerator by hand inside a <code>try</code>, because a <code>foreach</code> would put a
-            mid-iteration failure beyond any handler the library could place. A directory that
-            becomes unreadable part way through is therefore announced rather than silently
-            truncated. One instance serves every root path, so the expression is built once per run.
+            <code>CSharp_TextFinder_Dirnav</code> is the middle of the pipeline and does most of the
+            work. It takes the <code>ProgramCommands</code> that <code>CSharp_TextFinder_Cmdline</code>
+            produced, walks the directory tree below each root path, picks the files to search, reads
+            them, matches each line against the regular expression, and formats every result line. It
+            hands each line to <code>IOutput</code> the moment it produces it, and it writes to no
+            stream itself. <code>Spec_CSharp_TextFinder_Dirnav.md</code> specifies it, refining
+            Spec_TextFinder.md &sect;3.2 (traversal), &sect;3.3 (file admission and matching),
+            &sect;3.4 (blocks and announcements), and &sect;3.6 (the run summary).
           </t-b>
           <t-b>
-            Two rules resolve differently here than in either sibling.
+            <code>Dirnav&lt;TOutput&gt;</code> is a sealed generic class constrained on the
+            <code>IOutput</code> interface it declares. <code>CSharp_TextFinder_Entry</code> creates
+            one instance, passing it the concrete sink, the skip list as an
+            <code>IReadOnlyList&lt;string&gt;</code>, and the parsed commands. It calls
+            <code>Search</code> once per root path and <code>EmitRunSummary</code> once after the
+            last. The constructor builds the <code>Regex</code> once for the whole run and throws
+            <code>RegexParseException</code> when the pattern will not compile. <code>Search</code>
+            returns nothing: Dirnav announces every failure it meets through <code>IOutput</code>, so
+            the caller has nothing to report. Section 1 covers the interface.
+          </t-b>
+          <t-b>
+            The work divides into four stages, each with its own section:
             <ul class="tight">
-              <li>One attributes query per entry detects symbolic links, which the walk passes over,
-                and separates directories from files. .NET sets the reparse-point flag for a symbolic
-                link on both platforms, where C++ and Rust each call a platform-specific query.</li>
-              <li>The rule for names that cannot be rendered as text needs no name test. On Windows
-                every name renders, and on POSIX the runtime substitutes U+FFFD before the library
-                sees the name, so the entry draws <code>cannot open</code>.</li>
+              <li><strong>Traversal</strong> - Dirnav writes its own depth-first recursion over a lazy
+                enumeration, steps the enumerator by hand so that a directory failing part way
+                through is announced, skips symbolic links silently, and prunes directories on the
+                skip list. Section 2.</li>
+              <li><strong>Selection</strong> - a file passes when its extension is on the
+                <code>/p</code> list, or when the list is empty. The comparison is ordinal,
+                case-insensitive on Windows and case-sensitive on POSIX, and Dirnav picks between
+                them at run time because one assembly runs on both. Section 3.</li>
+              <li><strong>Admission</strong> - a file must be 10 MB or smaller, hold no NUL byte,
+                and be valid UTF-8 under a strict decoder. When the command needs no file content,
+                Dirnav reports each selected file without opening it. Section 4.</li>
+              <li><strong>Matching and emission</strong> - Dirnav writes a block's path line at the
+                first match and a detail line per match when <code>/n</code> or <code>/L</code> asks
+                for one, builds every path with <code>/</code> on every platform, then counts what it
+                reached for the run summary. Section 5.</li>
             </ul>
-            Extension and skip-list matching share one ordinal comparison, case-insensitive on
-            Windows and case-sensitive on POSIX, chosen at run time because one assembly serves both
-            platforms.
           </t-b>
           <t-b>
-            Before searching a file, the library checks its size, looks for NUL bytes, and verifies
-            UTF-8 with a strict decoder. <code>Encoding.UTF8.GetString</code> substitutes U+FFFD and
-            reports nothing, so every file would pass the UTF-8 test; one constructor argument is the
-            whole of the fix. <code>TextReader.ReadLine</code> implements the parent's line-splitting
-            rule exactly, so the library writes no splitter.
+            The base class library offers a method for nearly every rule, and most of those methods
+            implement something close to the rule rather than the rule, so the specification rejects
+            more framework calls by name than either sibling's. <code>Encoding.UTF8.GetString</code>
+            substitutes U+FFFD and reports nothing, <code>Path.Combine</code> joins with
+            <code>\</code> on Windows, and <code>string.Split('\n')</code> misses a bare CR.
+            <code>Path.GetExtension</code> gives the right answer and the specification still declines
+            it, because that correctness is a coincidence rather than a promise. Section 6 lists the
+            rejections in a table of 9 rows.
           </t-b>
           <t-b>
-            Output paths use forward slashes on every platform and start from the text the user
-            typed. The library counts files and directories across every root, and it writes the run
-            summary, formatted with the invariant culture, when the binary asks once at the end.
+            Two rules cost no code here. <code>TextReader.ReadLine</code> implements the parent's
+            line-splitting rule exactly, so Dirnav writes no splitter. The rule for names that cannot
+            render as text needs no name test, because every name renders on Windows and the runtime
+            substitutes U+FFFD on POSIX before Dirnav sees the name. Sections 2 and 5 cover them, and
+            Section 5.1 explains why the run summary is formatted with the invariant culture.
           </t-b>
           <t-b>
-            The specification rejects more framework calls by name than either sibling's does. The
-            base class library offers a method for nearly every rule, and most of those methods
-            implement something close to the rule rather than the rule. One of them,
-            <code>Path.GetExtension</code>, produces correct output today, and the specification
-            still declines it because that correctness is a coincidence rather than a promise.
+            The specification itself sits in the collapsed block below this one. Section 7 shows
+            <code>IOutput.cs</code> and <code>Dirnav.cs</code> in full, at 10 lines and 314. Section 8
+            explains why the page carries no prompt records: the C# thread produced one record
+            covering every turn, and it sits on the Process page.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_CSharp_TextFinder_Dirnav.md</summary>

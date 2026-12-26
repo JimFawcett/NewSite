@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -132,41 +133,51 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Cmdline Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The struct's member initializers are the sole authority in code for the nine defaults. A
-            default-constructed <code>ProgramCommands</code> equals the result of parsing an empty
-            command line, which reduces the binary's bare-command-line case to one line. The words
-            "in code" carry weight: the project specification remains the authority overall, and a
-            disagreement between the two is a defect in this library.
+            <code>Cpp_TextFinder_Cmdline</code> is the first stage of the pipeline. The binary hands
+            it the raw command line, and it returns a <code>ProgramCommands</code> struct holding a
+            value for each of the nine switches - the one the user typed, or the default.
+            <code>Dirnav</code> reads that struct to decide what to search and how to report it. The
+            library opens no stream, touches no filesystem, and matches nothing.
+            <code>Spec_Cpp_TextFinder_Cmdline.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;4 (switch syntax), &sect;5 (the nine switches and their defaults), &sect;5.1 (help
+            text), &sect;5.2 (usage diagnostics), and &sect;5.3 (the option listing).
           </t-b>
           <t-b>
-            That single authority came from deleting two others. A review found the switch table in
-            four places and the <code>/P</code> accumulation rule stated five times. The C++ table
-            went, and the verbatim help block moved up to the project specification, where it binds
-            all four languages instead of one.
+            The library exports one struct and four functions: <code>parse</code>, which builds the
+            struct or returns an error message, and <code>helpText</code>, <code>usageLine</code>, and
+            <code>optionsText</code>, which return text for the binary to write. All five sit at
+            global scope, because a C++ module name is not a namespace. Section 1 covers the
+            interface.
           </t-b>
           <t-b>
-            The parser reads switches left to right, stops at the first violation, and never checks
-            whether paths exist. Several of its rules carry a decision the record accounts for.
+            Three decisions shape the code:
             <ul class="tight">
-              <li>The specification partitions the first two diagnostics, which once overlapped, so
-                <code>/ss</code> and a bare <code>/</code> each have one answer.</li>
-              <li>The first <code>/P</code> clears the default root path. The code tracks that with
-                one bit of state rather than inferring it from the vector, because a typed
-                <code>-P .</code> matches the default by value.</li>
-              <li>Extension normalization keeps duplicates. An earlier version deduplicated before
-                stripping the leading dot; a review moved that step after the strip, and a later
-                trimming pass dropped it, since duplicates do no harm to the membership test.</li>
+              <li>The struct's member initializers hold the defaults, and nothing else in the C++ code
+                does. A review found the switch table written in 4 places, and the C++ copy was
+                deleted. Section 2 covers it.</li>
+              <li><code>parse</code> reads switches left to right and stops at the first error, which
+                it returns as a complete diagnostic. The specification separates "not a switch" from
+                "unrecognized switch" so every bad token has exactly one diagnostic. Section 3 covers
+                the parsing rules.</li>
+              <li>The <code>/p</code> list is split, trimmed, and stripped of leading dots, and keeps
+                duplicates because they do no harm. Section 4 covers it.</li>
             </ul>
           </t-b>
           <t-b>
             The library renders the help text, the usage line, and the option listing, but writes
-            none of them. Its specification owns the wording of the six reason lines
-            <code>parse</code> produces, while the project specification binds the shape of a usage
-            diagnostic. The page closes with the source and the two conversations that produced the
-            specification.
+            none of them; the binary decides when and where each one goes. Section 5 covers the three
+            functions, and who owns the wording of each diagnostic.
           </t-b>
+          <t-b>
+            The specification itself sits in the collapsed block below this one. Section 6 shows
+            <code>Cpp_TextFinder_Cmdline.ixx</code> in full. Section 7 holds the two conversations that produced the specification: the
+            first draft, and a 12-item review followed by a pass that cut specification text
+            describing a 60-line parser.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Cpp_TextFinder_Cmdline.md</summary>

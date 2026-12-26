@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -129,40 +130,58 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Python Output Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The sink absorbs every write failure, so neither the traversal nor the binary has to reason
-            about one. Its second write method, <code>write_text</code>, carries the binary's help text
-            and option listing, which the command-line library returns already terminated.
+            <code>python_textfinder_output</code> is the last stage of the pipeline: the sink. Its one
+            class, <code>StdoutSink</code>, implements the <code>Output</code> protocol that
+            <code>python_textfinder_dirnav</code> defines. Dirnav hands it each finished line - a
+            block line, an announcement, or the run summary - through <code>output</code>, and the
+            sink writes that line to stdout followed by a single LF. It adds nothing else and takes no
+            configuration, because Dirnav has already done all the formatting.
+            <code>python_textfinder_entry</code> constructs the one sink, holds it in a
+            <code>with</code> statement, passes it to Dirnav, and writes its own help text and option
+            listing through <code>write_text</code>. <code>Spec_Python_TextFinder_Output.md</code>
+            specifies it, refining Spec_TextFinder.md &sect;3.4, which routes every block line and
+            announcement through the output component and fixes LF as the line terminator on every
+            platform. Section 1 covers the class.
           </t-b>
           <t-b>
-            The project's LF terminator rule was written with C# in view, and Python meets the same
-            hazard by a different route. <code>sys.stdout</code> is opened with
-            <code>newline=None</code>, which translates every <code>\n</code> to <code>\r\n</code> on
-            Windows, and <code>print</code> writes through it. The sink therefore owns a
-            <code>TextIOWrapper</code> over <code>sys.stdout.buffer</code> with four properties the
-            specification fixes, among them UTF-8 and no newline translation, so
-            <code>PYTHONIOENCODING</code> and <code>-X utf8</code> cannot reach this program's output.
-            <code>print</code> and <code>sys.stdout.write</code> are forbidden implementation-wide, not
-            merely unused here.
+            The specification gives the sink four jobs beyond writing:
+            <ul class="tight">
+              <li><strong>LF on every platform.</strong> <code>print</code> writes through
+                <code>sys.stdout</code>, which turns each LF into CRLF on Windows, so no code in the
+                implementation calls it. The sink builds its own <code>TextIOWrapper</code> over
+                <code>sys.stdout.buffer</code>, with no newline translation and a fixed UTF-8 encoding.
+                Section 2.</li>
+              <li><strong>One sink per process.</strong> The constructor raises
+                <code>RuntimeError</code> when a <code>StdoutSink</code> already exists, because two
+                buffers over one stream would reorder the output under load. Entry catches the
+                exception and exits with code 2. Section 3.</li>
+              <li><strong>Absorbing write failures.</strong> When a write fails, the sink writes one
+                <code>output failed</code> notice to stderr and discards everything after it. No
+                caller learns of the failure, and the exit code does not change. Section 4.</li>
+              <li><strong>Flush on release.</strong> The sink buffers stdout and flushes it when the
+                <code>with</code> statement ends. Python has no destructor that runs reliably at scope
+                exit, so the caller's <code>with</code> statement carries the guarantee. Stdout is
+                flushed before anything writes to stderr, so a diagnostic never arrives ahead of the
+                lines it explains. Section 5.</li>
+            </ul>
           </t-b>
           <t-b>
-            Only one sink may exist. A second raises, because two buffers over one stream would reorder
-            the output silently and only under load. The rule costs one module-level <code>bool</code>
-            here, where Rust needs two constructs and C++ has no equivalent rule at all.
+            Running the code during the review found one gap: the <code>output failed</code> notice is
+            itself a write, and with both streams broken an <code>OSError</code> escaped from it and
+            would have ended the run with exit code 1. A guard now discards that failure. Section 4
+            covers the probe and the fix.
           </t-b>
           <t-b>
-            When a write fails, the sink flushes what it holds, writes one <code>output failed</code>
-            notice to stderr, and discards everything after that. The notice is itself a write that can
-            fail. A probe during the review showed an <code>OSError</code> escaping when both streams were
-            broken, and a guard now closes that gap.
+            The specification itself sits in the collapsed block below this one. Section 6 shows
+            <code>stdout_sink.py</code> in full - 81 lines against a 127-line specification, the one
+            component in the implementation specified at greater length than it is written. Section 7
+            explains why the page carries no prompt records: the Python thread produced one record
+            covering every turn, and it sits on the Process page.
           </t-b>
-          <t-b>
-            Output is buffered, and the binary's <code>with</code> statement guarantees the final flush,
-            because Python offers no destructor that runs reliably. On release, <code>__exit__</code>
-            calls <code>detach</code> rather than <code>close</code>, because closing the wrapper would
-            close the stream the interpreter still owns. The page closes with the full source.
-          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Python_TextFinder_Output.md</summary>

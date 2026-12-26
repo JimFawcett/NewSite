@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -128,52 +129,56 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Structure Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            Constitution rule 1 names structure documents, alongside specifications, as
-            authoritative for code. That lets this document declare an interface rather than only
-            describe a layout.
+            The structure document is the first C++ document the process produces after the project
+            specification. <code>Cpp_TextFinder_Structure.md</code> divides the program into
+            components, fixes which component imports which, and sets the language level and build
+            tools. Spec_TextFinder.md &sect;2 requires every implementation to carry one, and leaves
+            the division into components to it: the project specification fixes what a user sees on
+            stdout, not how the code is organized.
           </t-b>
           <t-b>
-            In the chain, Dirnav imports Cmdline for the parsed commands, and Output imports Dirnav
-            for the base class it derives from. Only the binary imports Output, and it supplies the
-            concrete sink to Dirnav as a template argument. The document stated no inter-library
-            dependencies until the cross-document review flagged the omission.
-          </t-b>
-          <t-b>
-            The one interface the document declares is the seam between traversal and the sink.
+            The document names three libraries and one binary:
             <ul class="tight">
-              <li>An abstract <code>Output</code> base class, which Dirnav binds through a template
-                parameter rather than a base-class pointer.</li>
-              <li>A concept constraint on that parameter makes the base class the requirement, and
-                the template parameter makes the call direct.</li>
-              <li>The document records the rejected alternative, a type-erased wrapper, as viable and
-                not adopted, so a later reader knows the choice was a choice.</li>
+              <li><code>Cmdline</code> parses the command line into a <code>ProgramCommands</code>
+                struct.</li>
+              <li><code>Dirnav</code> walks the tree, reads and matches files, and formats each
+                result line.</li>
+              <li><code>Output</code> writes each finished line to stdout.</li>
+              <li><code>Entry</code>, the binary, owns the skip list, connects the three, and produces
+                the executable <code>Cpp_TextFinder</code>.</li>
             </ul>
+            Lines flow from Cmdline to Dirnav to Output, and Entry wires the pipeline together.
+            Section 1 lists each component's responsibility.
           </t-b>
           <t-b>
-            Later decisions settled the details of that declaration. The structure review turned a
-            first-draft <code>std::String&amp;</code> into <code>const std::string&amp;</code>, and
-            the parameter name <code>match_str</code> became <code>text</code> once the Output
-            specification showed that announcements flow through the same function.
+            The libraries import each other in a chain: Dirnav imports Cmdline, Output imports Dirnav,
+            and only Entry imports Output. Dirnav therefore never names the concrete sink, so its unit
+            tests substitute a <code>Recorder</code> that captures lines instead of writing them.
+            Section 2 covers the chain.
           </t-b>
           <t-b>
-            The three libraries are C++23 modules, and every component, the binary included, uses
-            <code>import std;</code>.
-            <ul class="tight">
-              <li>A trimming pass found the language level and toolchain floors repeated in three
-                component specifications and left them in the structure document alone.</li>
-              <li>The CMake opt-in for <code>import std;</code> is the fragile part of the build: its
-                value is a version-specific token, and a CMake release that withdraws it will need
-                that line updated.</li>
-              <li>Modules caused the build's only real failure: helpers that a class template calls
-                need module linkage, not internal linkage.</li>
-            </ul>
+            The document declares one interface, the seam between traversal and the sink: an abstract
+            <code>Output</code> class with one function, <code>output(const std::string&amp; text)</code>.
+            Dirnav takes the concrete sink as a template parameter, and the document records a
+            type-erased wrapper as the alternative it did not adopt. Because the document now declared
+            code, the review that settled it also amended Constitution.md rule 1 to name
+            <code>*Structure.md</code> files beside <code>Spec*.md</code> files as sources for code.
+            Section 3 covers the interface.
           </t-b>
           <t-b>
-            The page closes with the structure document, the top-level build file, and the two
-            conversations that produced the document.
+            The three libraries are C++23 modules, every component uses <code>import std;</code>, and
+            CMake 3.28 or later builds them. Section 4 covers the build and the one link failure
+            modules caused.
           </t-b>
+          <t-b>
+            Section 5 shows the 38-line structure document and its build files. Section 6 holds the
+            two conversations that produced the document: a seven-turn draft grown from a one-line
+            prompt, and a 12-item review with the 12 decisions that answered it.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Cpp_Structure.md</summary>

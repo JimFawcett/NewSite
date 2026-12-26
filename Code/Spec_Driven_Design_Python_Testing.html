@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -131,50 +132,57 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Python Testing Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            A unit suite sits beside each of the three libraries, and the integration suite runs the
-            assembled program as a subprocess, the only way to observe the exit codes and the bytes on
-            each stream. Each suite exits with the number of checks that failed, and a runner counts as
-            failed every suite that exits nonzero or whose script is missing.
+            Testing checks the code against the specifications, one stage of the pipeline at a time
+            and then as a whole. Three unit suites test <code>python_textfinder_cmdline</code>,
+            <code>python_textfinder_dirnav</code>, and <code>python_textfinder_output</code> each on
+            its own. One integration suite runs <code>python -m python_textfinder_entry</code> as a
+            subprocess, so it tests the entry package together with the three libraries it wires up.
+            Spec_TextFinder.md &sect;6.2 requires that division of every implementation, along with a
+            runner script for each kind of suite. The unit suites hold 128 checks and the integration
+            suite 34. Section 1 covers the suites, and Sections 2 and 3 cover the unit and integration
+            suites in turn.
           </t-b>
           <t-b>
-            The integration suite also drives a shared fixture: a small committed tree, a list of
-            command lines, and the expected output for each. Comparing implementations with one another
-            catches a difference but not a misreading they share, and the fixture gives them something
-            fixed to agree with. The page states its limit plainly - the expected output was captured
-            from this implementation and then reviewed, not derived independently, and the
-            specification wins if the two ever disagree. The C++, Rust, and C# suites have driven it
-            too since 12/10/2026, and all four pass every case.
+            Spec_TextFinder.md &sect;6 admits only the standard library and packages for regex and
+            filesystem access, and &sect;6.2 introduces no third-party test framework.
+            <code>unittest</code> ships with the standard library, so the suites use it and reject
+            <code>pytest</code> by name. Each suite is a script that exits with the number of checks
+            that failed. There is no build step, so each of the three batch-file runners puts the four
+            <code>src/</code> folders on <code>PYTHONPATH</code> and runs
+            <code>python -m compileall -q</code> over them before the first suite. Section 1 covers
+            the runners.
           </t-b>
           <t-b>
-            The suites hold the program to properties rather than to a transcript, and several checks
-            exist because a reading of the specification could be wrong in a way nothing else would
-            catch:
+            The integration suite also runs the shared fixture: 31 command lines run against one
+            committed test tree, each compared with a recorded stdout and exit code that all four
+            implementations must match. The 31 cases run as subtests inside one of the 34 integration
+            checks. The Python suite drove the fixture first, and its expected files were captured from
+            this implementation and then reviewed, so the specification wins wherever the two
+            disagree. Section 4 covers the fixture.
+          </t-b>
+          <t-b>
+            Several checks hold the program to properties a plausible misreading would break:
             <ul class="tight">
-              <li>stdout carries LF only, checked as raw bytes through a pipe on Windows, before any
-                decoding</li>
-              <li>none of the eight terminators <code>str.splitlines()</code> would wrongly split on
-                ends a line, one check each</li>
-              <li>a file of 10,485,760 bytes is searched and one of 10,485,761 is announced</li>
-              <li>every source file parses under <code>ast.parse(..., feature_version=(3, 10))</code>,
-                which holds the interpreter floor for syntax rather than asserting it</li>
-              <li>none of six command lines ends in a traceback</li>
+              <li>stdout carries LF only, checked as raw bytes through a pipe on Windows, as
+                Spec_TextFinder.md &sect;3.4 requires.</li>
+              <li>Form feed, NEL, and the line separator do not end a line, though
+                <code>str.splitlines()</code> would split on each - 3 of the 8 characters it wrongly
+                treats as terminators.</li>
+              <li>A file of 10,485,760 bytes is searched and one of 10,485,761 is announced.</li>
+              <li>Every source file parses under the 3.10 interpreter floor.</li>
             </ul>
+            Section 5 covers these, and Section 6 covers two harness properties confirmed by breaking
+            something on purpose.
           </t-b>
           <t-b>
-            Two properties of the harness were confirmed by breaking something on purpose. With the
-            Output suite renamed away, the unit runner reported <code>output - suite not present</code>
-            and exited 1 rather than passing by absence. With one expected file corrupted, the
-            integration suite failed and named the case. Both were then restored.
+            Section 7 shows how to run the suites and what each runner reports. Section 8 names 4
+            things no suite covers, and Section 9 explains why the page carries no prompt records: the
+            thread produced one record covering every turn, and it sits on the Process page.
           </t-b>
-          <t-b>
-            The page closes with how to run the suites and what they do not cover: very deep trees,
-            symbolic links, unrenderable names in directory entries, and the build-time skip-list
-            extension. Each gap
-            comes from the platform or the design, and the page names it so a passing run does not get
-            mistaken for full coverage.
-          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Python_Testing.md</summary>
@@ -260,7 +268,8 @@
         <code>sys.exit</code> with a status of its own, so the script reports the number of failures
         rather than a boolean. The runner echoes that count beside each suite's name, but it tallies
         suites rather than checks: any nonzero status marks a suite failed, so its own total cannot
-        tell one broken check from twenty.
+        tell one broken check from twenty. A suite whose script is missing also counts as failed,
+        per Section 6.
       </t-b>
       <t-b>
         Three runners drive them - <code>run_unit_tests.bat</code>,
@@ -460,22 +469,26 @@
       <a id="holds"></a>
       <h3>5. &nbsp;What the Suites Hold To</h3>
       <t-b>
-        Several checks exist because a reading of the specification could be wrong in a way nothing
-        else would catch. Those are the ones worth naming.
+        The suites hold the program to properties rather than to a transcript. Several checks exist
+        because a reading of the specification could be wrong in a way nothing else would catch.
+        Those are the ones worth naming.
       </t-b>
       <t-b>
-        <strong>LF-only stdout, at the byte level, through a pipe, on Windows.</strong> Four command
-        lines are run and each is checked for the absence of <code>\r</code> in the raw bytes and for a
+        <strong>LF-only stdout, at the byte level, through a pipe, on Windows.</strong> One check runs
+        four command lines and tests each for the absence of <code>\r</code> in the raw bytes and for a
         terminating <code>\n</code>, before any decoding. A check on decoded text would pass whatever
-        the sink wrote, since a text layer would have absorbed the translation. Two more checks assert
-        that stdout opens with no byte-order mark and that a non-ASCII line reaches the pipe as UTF-8.
+        the sink wrote, since a text layer would have absorbed the translation. A second check applies
+        the same test to stderr after a usage diagnostic. Two more checks assert that stdout opens with
+        no byte-order mark and that a non-ASCII line reaches the pipe as UTF-8.
       </t-b>
       <t-b>
         <strong>The eight terminators <code>str.splitlines()</code> would wrongly split on.</strong>
-        Vertical tab, form feed, the file, group, record, and unit separators, NEL, and the line and
-        paragraph separators each get a check asserting they do <em>not</em> terminate a line. Those
-        eight are the difference between this implementation's match set and the one the obvious
-        standard call would produce, and no other check in the project would notice it.
+        Vertical tab, form feed, the file, group, and record separators, NEL, and the line and
+        paragraph separators all end a line for <code>str.splitlines()</code> and none does under
+        &sect;3.3. Those eight are the difference between this implementation's match set and the one
+        the obvious standard call would produce. The Dirnav suite checks three of them - form feed,
+        NEL, and the line separator - asserting each does <em>not</em> terminate a line, and no other
+        check in the project would notice the difference.
       </t-b>
       <t-b>
         <strong>The size limit from both sides.</strong> A file of exactly 10,485,760 bytes is
@@ -637,8 +650,9 @@ integration - exit status 0
         </ul>
       </t-b>
       <t-b>
-        The first three are properties of the platform rather than of the harness, and naming them here
-        is what keeps a reader from mistaking a green suite for full coverage of &sect;3.2.
+        The first three are properties of the platform rather than of the harness, and the fourth
+        follows from the design &sect;3.5 fixes. Naming them here is what keeps a reader from
+        mistaking a green suite for full coverage of &sect;3.2.
       </t-b>
 
       <a id="records"></a>

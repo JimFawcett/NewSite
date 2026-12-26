@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -128,43 +129,59 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">Rust Structure Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The libraries form a chain rather than a star. Traversal depends on the command-line
-            parser for the program-command struct, the output sink depends on traversal for the
-            interface it implements, and the binary depends on all three. The same direction lets the
-            traversal unit suite supply its own sink in place of the real one.
+            The structure document divides the program into components, fixes which component depends
+            on which, and sets the edition and build tools. <code>Rust_TextFinder_Structure.md</code>
+            is the Rust thread's structure document, written in the same turn as the four component
+            specifications. Spec_TextFinder.md &sect;2 requires every implementation to carry one, and
+            leaves the division into components to it: the project specification fixes what a user
+            sees on stdout, not how the code is organized.
           </t-b>
           <t-b>
-            The document declares one interface, an <code>Output</code> trait that forms the seam
-            between traversal and the sink.
+            The document names three library crates and one binary crate:
             <ul class="tight">
-              <li>Traversal binds to it through a generic parameter, so dispatch is static and the
-                compiler checks the bound.</li>
-              <li>The receiver is <code>&amp;mut self</code>, which puts a unique borrow rather than a
-                shared one into the <code>Dirnav</code> constructor.</li>
-              <li>The document records the rejected alternative, a boxed trait object, as viable and
-                not adopted. The C++ implementation faces the same choice one layer down and answers
-                it the same way.</li>
+              <li><code>rust_textfinder_cmdline</code> parses a slice of argument strings into a
+                <code>ProgramCommands</code> struct.</li>
+              <li><code>rust_textfinder_dirnav</code> walks the tree, reads and matches files, and
+                formats each result line.</li>
+              <li><code>rust_textfinder_output</code> writes each finished line to stdout.</li>
+              <li><code>rust_textfinder_entry</code>, the binary, owns the skip list, connects the
+                three, and produces the executable <code>rust_textfinder</code>.</li>
             </ul>
+            Lines flow from Cmdline to Dirnav to Output, and Entry wires the pipeline together. The
+            division matches the C++ one component for component, spelled in snake_case where C++
+            uses camelCase. Section 1 lists each component's responsibility.
           </t-b>
           <t-b>
-            The build uses one Cargo workspace with four members, and the whole project uses one
-            third-party crate, <code>regex</code>. Only the traversal package declares it; the binary
-            declares no third-party crate at all. Nothing in the build is experimental or
-            version-fragile, which the page notes only because the C++ build is the other case.
+            The libraries depend on each other in a chain: Dirnav depends on Cmdline, Output depends
+            on Dirnav, and only Entry depends on Output. Each library is a separate Cargo package, so
+            a call in the wrong direction fails to build. Dirnav never names the concrete sink, so its
+            unit suite substitutes a <code>Recorder</code> that captures lines instead of writing
+            them. Section 2 covers the chain.
           </t-b>
           <t-b>
-            Rust meets one requirement of the parent specification by doing nothing. The parent
-            obliges an implementation to stop its runtime translating the line terminator, and Rust's
-            standard output writes the bytes it is given, so no stream mode is set.
+            The document declares one interface, the seam between traversal and the sink: an
+            <code>Output</code> trait with one method, <code>output(&amp;mut self, text: &amp;str)</code>.
+            <code>Dirnav</code> takes the concrete sink as a generic type parameter, so the call is
+            statically dispatched, and the document records a <code>Box&lt;dyn Output&gt;</code> trait
+            object as the alternative it did not adopt. Section 3 covers the trait.
           </t-b>
           <t-b>
-            The page closes with the structure document and the five manifests, whose dependency
-            sections read back the chain. It carries no prompt records: the assistant wrote this
-            document in the same turn as the component specifications, and that turn sits in a
-            project-level record that belongs to the Process thread.
+            One Cargo workspace with four members builds the project on Rust edition 2021 and rustc
+            1.70. The whole project uses one third-party crate, <code>regex</code>, which
+            Spec_TextFinder.md &sect;6.1 assigns to Rust, and only <code>rust_textfinder_dirnav</code>
+            declares it. Nothing in the build is experimental, and Rust meets the &sect;3.4 terminator
+            rule without setting any stream mode. Section 4 covers the build.
           </t-b>
+          <t-b>
+            Section 5 shows the 41-line structure document and the five manifests, whose dependency
+            sections read back the chain. Section 6 explains why the page carries no prompt records:
+            the turn that wrote this document sits in a project-level record that belongs to the
+            Process thread.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Page_Tree_Rust_Structure.md</summary>
@@ -381,7 +398,7 @@ target\debug\rust_textfinder.exe -H true</code></pre>
       <h3>5. &nbsp;Source</h3>
       <t-b>
         The structure document in full, then the workspace manifest and the four package manifests.
-        The document is 40 lines and fixes everything above; the manifests add nothing to it beyond
+        The document is 41 lines and fixes everything above; the manifests add nothing to it beyond
         the paths.
       </t-b>
       <h5 class="indent">Rust_TextFinder_Structure.md</h5>

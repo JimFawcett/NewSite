@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -132,48 +133,59 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Entry Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The specification fixes ten startup steps, and the order is the specification rather
-            than a consequence of it.
+            <code>Cpp_TextFinder_Entry</code> is the binary - the program a user runs. It stands at
+            both ends of the pipeline: it hands the command line to <code>Cmdline</code>, constructs
+            <code>Output</code> and <code>Dirnav</code> and connects them, starts <code>Dirnav</code>
+            at each root path, and returns the exit code. It matches nothing and reads no files;
+            those jobs belong to <code>Dirnav</code>. <code>Spec_Cpp_TextFinder_Entry.md</code>
+            specifies it, refining Spec_TextFinder.md &sect;3.1 (the bare command line), &sect;3.4
+            (exit codes and the LF terminator), &sect;3.5 (the skip-list extension point), &sect;3.6
+            (the run summary), and &sect;5.2 (usage diagnostics).
+          </t-b>
+          <t-b>
+            The specification fixes <code>main</code> as ten startup steps, and the order matters:
             <ul class="tight">
-              <li>The binary constructs the output sink before anything reaches stdout, so every line
-                carries LF. An earlier specification wrote the <code>/v</code> listing first, and the
-                cross-document review caught the defect.</li>
-              <li>The bare-command-line test reads <code>argc</code> and no element of
-                <code>argv</code>, because "no switch at all" means no tokens after the executable
-                name.</li>
-              <li>When the search pattern will not compile, the binary writes the option listing,
-                flushes stdout, writes the diagnostic, and returns 1, so the user sees the expression
-                that failed.</li>
-              <li>The binary asks Dirnav for the run summary only after the last root path returns.
-                Dirnav holds the counts; the binary supplies the one fact the library cannot have,
-                that traversal is finished. Every early exit leaves before that step, so none writes
-                a summary.</li>
+              <li>The binary constructs the <code>Output</code> sink before it writes anything to
+                stdout, so every line carries LF on Windows too. The cross-document review caught an
+                earlier draft that wrote the <code>/v</code> listing first.</li>
+              <li>The binary detects a command line with no switch at all from <code>argc</code>
+                alone, and prints the option listing instead of searching.</li>
+              <li>When the regular expression will not compile, the binary prints the option listing
+                so the user sees the failing <code>/r</code> line, then writes the diagnostic and
+                returns 1.</li>
+              <li>The binary asks <code>Dirnav</code> for the run summary only after the last root
+                path finishes, since only <code>main</code> knows when that is.</li>
             </ul>
+            Section 2 walks through all ten steps.
           </t-b>
           <t-b>
-            The skip list starts with the 11 project defaults, and a build-time function,
-            <code>addSkipDirectory</code>, extends it. That function lives in the binary's source and
-            is exported from nothing, so no library or test can call it.
+            The binary owns three things: the skip list of 11 directory names that traversal never
+            enters, the lifetime of the three objects <code>Dirnav</code> holds references to, and the
+            exit code. A build-time function, <code>addSkipDirectory</code>, extends the skip list,
+            and nothing outside the binary's own source can call it. Sections 1 and 3 cover them.
           </t-b>
           <t-b>
-            Three exit codes cover success, a usage error, and failure to set up output. A malformed
-            regular expression counts as a usage error by decision, because the user typed it. The
-            C++ specifications fix the wording of every diagnostic on stderr; the project
-            specification binds only their shape, destination, and exit code.
+            TextFinder returns 0 for success, 1 for a usage error, and 2 when <code>Output</code>
+            cannot be constructed. A malformed regular expression returns 1 by decision: the user
+            typed it, so the review classed it as a usage error. Section 4 covers the codes and the
+            stderr text each one carries.
           </t-b>
           <t-b>
-            The sink defers its flush to destruction, and two rules follow from that. Every exit is a
-            <code>return</code> from <code>main</code>, never <code>std::exit</code>, which would
-            discard what the help, bare-command-line, and bad-pattern steps wrote. Nothing writes to
-            stderr before stdout has been flushed.
+            Every exit is a <code>return</code> from <code>main</code>, never <code>std::exit</code>,
+            because the sink flushes stdout only when it is destroyed. Section 5 explains that rule,
+            and Section 6 states the binary's three limits, including that it does not decode
+            non-ASCII arguments on Windows.
           </t-b>
           <t-b>
-            The C++ binary does not decode non-ASCII command-line arguments on Windows, a stated
-            limit of this implementation. The page closes with the source, the build file, and the
-            two conversations that produced the specification.
+            The specification itself sits in the collapsed block below this one. Section 7 shows
+            <code>main.cpp</code> - 86 lines against an 87-line specification - and its build file.
+            Section 8 holds the two conversations that produced the specification: the first draft,
+            and a 13-item review whose 13 decisions reordered the startup sequence.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Cpp_TextFinder_Entry.md</summary>

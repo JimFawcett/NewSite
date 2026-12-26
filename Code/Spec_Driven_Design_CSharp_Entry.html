@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -128,50 +129,68 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C# Entry Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            The specification fixes the order of nine startup steps, and the order carries meaning.
-            The binary builds the sink before anything writes to stdout, so help text, the option
-            listing, and search output share one buffer and arrive in order. Every early exit - help,
-            a bare command line, a parse failure, a bad pattern - leaves before traversal, so none of
-            them prints the run summary. For a bad regular expression the binary writes and flushes
-            the option listing first, so the user sees the pattern that failed ahead of the
-            diagnostic that explains it.
+            <code>CSharp_TextFinder_Entry</code> is the binary - the program a user runs. It stands at
+            both ends of the pipeline: it hands the command line to <code>CSharp_TextFinder_Cmdline</code>,
+            constructs the <code>StdoutSink</code> and the <code>Dirnav&lt;StdoutSink&gt;</code> and
+            connects them, starts the <code>Dirnav</code> at each root path, and returns the exit code.
+            It matches nothing and reads no files; those jobs belong to
+            <code>CSharp_TextFinder_Dirnav</code> and <code>CSharp_TextFinder_Output</code>.
+            <code>Spec_CSharp_TextFinder_Entry.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;3.1 (the bare command line), &sect;3.4 (exit codes), &sect;3.5 (the skip-list
+            extension point), &sect;3.6 (the run summary), &sect;4 (the argument vector), and &sect;5.2
+            (usage diagnostics).
           </t-b>
           <t-b>
-            The sequence runs two steps shorter than the Rust binary's, and C# removes work the
-            siblings must do.
+            The specification fixes <code>Main</code> as nine startup steps, two fewer than the Rust
+            binary, and the order matters:
             <ul class="tight">
-              <li>The runtime hands <code>Main</code> an argument array already decoded, so the
-                binary has no decoding step, no encoding limit, and no decoding failure to report.</li>
-              <li>The array omits the executable name, so the bare-command-line test checks
-                <code>args.Length == 0</code> where C++ and Rust test for a length of 1.</li>
-              <li>The skip list is a <code>List&lt;string&gt;</code> in a private static field,
-                where Rust needs a <code>RefCell</code> and a <code>thread_local!</code> to reach the
-                same place. A build extends it only by adding calls to the source.</li>
+              <li>The binary constructs the <code>StdoutSink</code> before it writes anything to
+                stdout, so help, the option listing, and the search output share one buffer and reach
+                the stream in the order written.</li>
+              <li>The binary detects a command line with no switch at all by testing
+                <code>args.Length == 0</code>, because the runtime's array omits the executable name,
+                and prints the option listing instead of searching.</li>
+              <li>When the regular expression will not compile, the binary prints the option listing
+                so the user sees the failing <code>/r</code> line, flushes it, then writes the
+                diagnostic and returns 1.</li>
+              <li>The binary asks the <code>Dirnav</code> for the run summary only after the last root
+                path returns, since only <code>Main</code> knows when that is.</li>
             </ul>
+            Section 2 walks through all nine steps, including why the binary has no
+            argument-decoding step.
           </t-b>
           <t-b>
-            Three exit codes separate success, usage failures including a malformed pattern, and
-            failure to construct the output sink. The usage diagnostics adopt the parent
-            specification's reason lines unchanged, so stderr stays comparable with the C++ and Rust
-            binaries. The C# specification fixes the one message the parent does not supply,
-            <code>cannot initialize output</code>.
+            The binary owns three things: the skip list of 11 directory names that traversal never
+            enters, the disposal of the sink, and the exit code. The garbage collector keeps the skip
+            list and the parsed commands alive, so the sink's disposal is the one lifetime the binary
+            manages. A private static <code>List&lt;string&gt;</code> holds the skip list, and a
+            build-time function, <code>AddSkipDirectory</code>, extends it; nothing outside the
+            binary's own class can call it. Sections 1 and 3 cover them.
           </t-b>
           <t-b>
-            The flush is the one guarantee the language does not supply. C# has no destructor that
-            runs at scope exit, and a finalizer may never run, so the sink lives in a
-            <code>using</code> statement and the guarantee moves to the caller. Every exit is a
-            return from <code>Main</code>, never a call to <code>Environment.Exit</code>, because only
-            a return disposes the sink. Sink construction sits in its own <code>try</code> ahead of
-            that statement, because a <code>using</code> declaration would put the one operation that
-            can fail beyond the reach of a <code>catch</code>.
+            TextFinder returns 0 for success, 1 for a usage error, and 2 when the
+            <code>StdoutSink</code> cannot be constructed. A malformed regular expression returns 1,
+            because the user typed it. Section 4 covers the codes and the stderr text each one
+            carries.
           </t-b>
           <t-b>
-            Every stderr write uses <code>Console.Error.Write</code> with an explicit
-            <code>\n</code> rather than <code>WriteLine</code>, which makes stderr identical on both
-            platforms. The page reproduces the specification and <code>Program.cs</code> in full.
+            Every exit is a <code>return</code> from <code>Main</code>, never
+            <code>Environment.Exit</code>, because only a return leaves the <code>using</code>
+            statement that disposes the sink and flushes stdout. C# has no destructor that runs at
+            scope exit, so that guarantee rests on the caller. Section 5 explains the rule, and
+            Section 6 states the binary's three limits, including that it places no encoding limit on
+            its arguments.
           </t-b>
+          <t-b>
+            The specification itself sits in the collapsed block below this one. Section 7 shows
+            <code>Program.cs</code> - 121 lines against a 112-line specification. Section 8 explains
+            why the page carries no prompt records: this thread produced one record covering every
+            turn, and it sits on the Process page.
+          </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_CSharp_TextFinder_Entry.md</summary>
@@ -347,7 +366,8 @@ private static void AddSkipDirectory(string name);
       <a id="startup"></a>
       <h3>2. &nbsp;The Startup Sequence</h3>
       <t-b>
-        <code>static int Main(string[] args)</code> performs nine steps in order. The order is the
+        <code>static int Main(string[] args)</code> performs nine steps in order, two fewer than the Rust
+        binary, because C# removes work the siblings must do. The order is the
         specification rather than a consequence of it: three of the nine are placed where they are
         for reasons that would not survive rearranging.
       </t-b>

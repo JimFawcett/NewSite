@@ -38,6 +38,7 @@
       font-size: 0.85rem; line-height: 1.2rem; cursor: pointer;
       color: var(--dark); background: var(--atten); border: 1px solid var(--dark); }
       #github .mdview { font-size: 0.95rem; border: 2px solid var(--dark); padding: 0.75rem 1rem; }
+    #github .detailsBody { border: 2px solid var(--dark); padding: 0.75rem 1rem; }
     #github .mdview h2 { font-size: 1.4rem; margin: 0.25rem 0 0.75rem; }
     #github .mdview h3 { font-size: 1.2rem; margin: 1.25rem 0 0.5rem; }
     #github .mdview h4 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
@@ -133,49 +134,60 @@
 
       <indent-blocks>
         <details>
-          <summary class="labelStyle darkItem">Page Summary</summary>
+          <summary class="labelStyle darkItem">C++ Dirnav Basics</summary>
+          <div class="detailsBody">
           <t-b>
-            Every line Dirnav produces goes to the <code>Output</code> object the binary supplies,
-            at the moment Dirnav produces it, and nothing accumulates per file. The
-            <code>void</code> return of <code>search</code> came out of review: the original
-            <code>bool</code> reported an unopenable root and a root that was neither file nor
-            directory the same way, and once Dirnav announced root failures itself, the return value
-            had no consumer.
+            <code>Cpp_TextFinder_Dirnav</code> is the middle of the pipeline and does most of the
+            work. It takes the <code>ProgramCommands</code> that <code>Cmdline</code> produced, walks
+            the directory tree below each root path, picks the files to search, reads them, matches
+            each line against the regular expression, and formats every result line. It hands each
+            line to <code>Output</code> the moment it produces it, and it writes to no stream itself.
+            <code>Spec_Cpp_TextFinder_Dirnav.md</code> specifies it, refining Spec_TextFinder.md
+            &sect;3.2 (traversal), &sect;3.3 (file admission and matching), &sect;3.4 (blocks and
+            announcements), and &sect;3.6 (the run summary).
           </t-b>
           <t-b>
-            The specification rejects several standard-library calls by name, because the plausible
-            call gives the wrong answer here.
+            Dirnav is a class template. <code>Entry</code> creates one instance, passing it the
+            concrete <code>Output</code> sink, the skip list, and the parsed commands, and calls
+            <code>search</code> once per root path. The constructor compiles the regular expression
+            once for the whole run. <code>search</code> returns nothing: Dirnav announces every
+            failure it meets through <code>Output</code>, so the caller has nothing to report. Section
+            1 covers the interface.
+          </t-b>
+          <t-b>
+            The work divides into four stages, each with its own section:
             <ul class="tight">
-              <li><code>path::extension()</code> returns nothing for <code>.gitignore</code>, where
-                the project specification gives it an extension.</li>
-              <li><code>recursive_directory_iterator</code> would have to be told after the fact
-                about <code>/s</code> and the skip list, so Dirnav writes its own recursion over
-                <code>directory_iterator</code>.</li>
-              <li><code>generic_string()</code> passes invalid bytes through silently on POSIX and
-                throws out of the walk on Windows.</li>
+              <li><strong>Traversal</strong> - Dirnav writes its own depth-first recursion, skips
+                symbolic links silently, and prunes directories on the skip list. Section 2.</li>
+              <li><strong>Selection</strong> - a file passes when its extension is on the
+                <code>/p</code> list, or when the list is empty. Section 3.</li>
+              <li><strong>Admission</strong> - a file must be 10 MB or smaller, hold no NUL byte,
+                and be valid UTF-8. When the command needs no file content, Dirnav reports each
+                selected file without opening it. Section 4.</li>
+              <li><strong>Matching and emission</strong> - Dirnav writes a block's path line at the
+                first match and a detail line per match when <code>/n</code> or <code>/L</code> asks
+                for one, then counts what it reached for the run summary. Section 5.</li>
             </ul>
           </t-b>
           <t-b>
-            Dirnav's own <code>renderPath</code> replaces that last call. It behaves the same on
-            both platforms, leaves no conversion that could throw, and reports whether it had to
-            substitute a character. An entry whose name will not render draws
-            <code>cannot open</code> before every test but the symbolic-link check, so the code
-            after that gate always holds a name.
+            Several standard-library calls look right and give the wrong answer here, so the
+            specification rejects them by name. <code>path::extension()</code> finds no extension in
+            <code>.gitignore</code>, and <code>generic_string()</code> throws on Windows for a file
+            name it cannot convert. Dirnav replaces the second with its own <code>renderPath</code>,
+            which behaves the same on every platform. Sections 3 and 5 cover these choices.
           </t-b>
           <t-b>
-            Two behaviors take little code. Two constructor flags record the no-content case - the
-            default expression, with neither line numbers nor matched lines requested - and a
-            selected file that passes the size test and is not empty then yields its path line
-            without being opened. The run counts take two increments, each at the one point that
-            decides the count, so where those two lines sit excludes everything the specification
-            excludes.
+            The build turned up one language rule: helpers in an anonymous namespace compile but do
+            not link when a class template calls them from another translation unit. Section 6
+            explains the fix.
           </t-b>
           <t-b>
-            The build taught one language rule: helpers placed in an anonymous namespace compile but
-            do not link when a class template calls them from another translation unit.
-            Non-exported <code>inline</code> functions at module scope fix it, and the source
-            records why. The page closes with the source and the prompt records.
+            The specification itself sits in the collapsed block below this one. Section 7 shows
+            <code>Cpp_TextFinder_Dirnav.ixx</code> in full. Section 8 holds the two conversations
+            that produced the specification: the first draft, and a 13-item review whose answers
+            moved 10 rules up into the project specification.
           </t-b>
+          </div>
         </details>
         <details>
           <summary class="labelStyle darkItem">Spec_Cpp_TextFinder_Dirnav.md</summary>
