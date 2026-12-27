@@ -22,6 +22,7 @@ Spec_driven_TextFinder/
 ├── Lessons_Learned.md
 ├── render_markdown_skill.md
 ├── Spec_Driven_TextFinder_Overview.pptx
+├── Spec_Driven_TextFinder_Process.pptx
 ├── Spec_Driven_TextFinder_Cpp.pptx
 ├── CLAUDE.md
 ├── archive/
@@ -247,6 +248,7 @@ Build output and editor settings are omitted: `build/`, `target/`, `bin/`, `obj/
 - `Lessons_Learned.md` — what the project taught about spec-driven design with Claude Code, in two lists: the author's own, and lessons Claude drew from the review of 2026-09-24 and the work that followed it
 - `render_markdown_skill.md` — reader documentation for the render-md-details skill, which renders the project's Markdown documents into the Spec-Driven pages. The skill's `SKILL.md`, under `.claude/skills/render-md-details/` at the repository root, is the operational contract and wins where the two disagree
 - `Spec_Driven_TextFinder_Overview.pptx` — a 26-slide deck summarizing the two goals and the Process and Behavior threads
+- `Spec_Driven_TextFinder_Process.pptx` — a 15-slide deck summarizing the Process thread
 - `Spec_Driven_TextFinder_Cpp.pptx` — a 28-slide deck summarizing the C++ thread
 - `CLAUDE.md` — instructions Claude Code loads in every session working in this folder: re-read a file immediately before editing it, and keep the hand edits made between turns
 - `archive/` — superseded documents, kept for reference; not enumerated here, and pruned by the skip list
