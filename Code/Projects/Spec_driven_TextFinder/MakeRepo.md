@@ -130,7 +130,7 @@ A target that is a documentation page is already in `Pages/`. Copy any other tar
 
 ### 6.4 The Host Page
 
-Every page runs an inline `loadInExplorer()` on load. When the page is the top-level window it sends the browser to `ExploreCode.html?src=<the page's URL>`; inside a frame it does nothing. That redirect waits for the load event and did not fire for a page opened from Windows Explorer in Firefox, so Section 7 adds an earlier redirect to the head of each page. Both send a page opened on its own to the same target: create `Pages/ExploreCode.html` holding the requested page in a frame above a fixed bottom row showing the page's file name beside Sections, Pages, Prev, and Next buttons, styled like the bottom menu of NewSite's `Code/ExploreCode.html`. Inside the frame each page builds its own menus, handles its own keys, and steps through its own thread; the buttons post the same `{ key, value }` messages the original explorer posts, so the page handles them as it would there. The host loads `reset.css` and `ThemeCode.css`, which Section 6.2 already copies.
+Every page runs an inline `loadInExplorer()` on load. When the page is the top-level window it sends the browser to `ExploreCode.html?src=<the page's URL>`; inside a frame it does nothing. That redirect waits for the load event and did not fire for a page opened from Windows Explorer in Firefox, so Section 7 adds an earlier redirect to the head of each page. Both send a page opened on its own to the same target: create `Pages/ExploreCode.html` holding the requested page in a frame above a fixed bottom row showing the page's file name beside Sections, Pages, Prev, and Next buttons, styled like the bottom menu of NewSite's `Code/ExploreCode.html`. A NewSite button at the left of the row opens the main site, `https://jimfawcett.github.io/NewSite/PageHost.html`. Inside the frame each page builds its own menus, handles its own keys, and steps through its own thread; the buttons post the same `{ key, value }` messages the original explorer posts, so the page handles them as it would there. The host loads `reset.css` and `ThemeCode.css`, which Section 6.2 already copies.
 
 ```html
 <!DOCTYPE html>
@@ -159,20 +159,24 @@ Every page runs an inline `loadInExplorer()` on load. When the page is the top-l
       font-family: Tahoma, Geneva, Verdana, sans-serif;
       font-size: 0.90rem;
       white-space: nowrap;
+      min-width: 0; overflow: hidden; text-overflow: ellipsis;
     }
     .bottomMenuButton {
       width: 5em;
+      flex-shrink: 0;
       margin: 0 0.05em;
       padding: 0.25em 0.5em;
       font-size: 0.95rem;
       white-space: nowrap;
       cursor: pointer;
     }
+    #newSite { margin-right: auto; }
   </style>
 </head>
 <body>
   <iframe id="page" title="Spec_driven_TextFinder documentation"></iframe>
   <div id="bottomMenu">
+    <button class="bottomMenuButton" id="newSite" title="go to the main site, NewSite">NewSite</button>
     <div id="filename"></div>
     <button class="bottomMenuButton" data-key="sections">Sections</button>
     <button class="bottomMenuButton" data-key="pages">Pages</button>
@@ -189,11 +193,14 @@ Every page runs an inline `loadInExplorer()` on load. When the page is the top-l
     frame.src = PAGE.test(name) && name !== 'ExploreCode.html' ? name : START;
     frame.addEventListener('load', () => frame.focus());
     /* buttons send the same { key, value } messages the original explorer sends; focus returns to the page so its keys keep working */
-    document.querySelectorAll('#bottomMenu button').forEach(b =>
+    document.querySelectorAll('#bottomMenu button[data-key]').forEach(b =>
       b.addEventListener('click', () => {
         frame.contentWindow.postMessage({ key: b.dataset.key, value: null }, '*');
         frame.focus();
       }));
+    document.getElementById('newSite').addEventListener('click', () => {
+      location.href = 'https://jimfawcett.github.io/NewSite/PageHost.html';
+    });
     /* each page posts its file name on load; show it and keep the address on the page shown */
     window.addEventListener('message', e => {
       if (typeof e.data === 'string' && PAGE.test(e.data)) {
